@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<title>Panelizer</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<style>/*__STYLE__*/</style>
+	</head>
+	<body>
+		<header class="toolbar">
+			<div class="group">
+				<button id="btn-grid" title="Add an N×M array of one board">▦ Grid…</button>
+				<button id="btn-pack" title="Arrange boards compactly">⧉ Auto-pack…</button>
+			</div>
+			<div class="group seg">
+				<button data-tool="select" class="active" title="Select / move (Esc)">↖ Select</button>
+				<button data-tool="tab" title="Add or remove manual tabs (T)">◆ Tab</button>
+				<button data-tool="vcut" title="Add or remove V-cut lines (V)">┆ V-cut</button>
+				<button data-tool="railcut" title="Click a rail to add a cut across it (mousebites or V-cut), click a cut to remove it (C)">✂ Rail cut</button>
+			</div>
+			<div class="group">
+				<button id="btn-vcuts" title="Mark straight sides of rectangular boards as V-cut">Suggest V-cuts</button>
+				<button id="btn-check" title="Check copper near mousebites and V-cuts">Check copper</button>
+			</div>
+			<div class="group">
+				<button id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
+				<button id="btn-redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+				<button id="btn-fit" title="Fit view (F)">⤢</button>
+				<span class="drop">
+					<button id="btn-snap" title="Snapping, rulers, guides">🧲 Snap ▾</button>
+					<div id="snap-menu" class="menu" hidden></div>
+				</span>
+			</div>
+			<div class="spacer"></div>
+			<div class="group">
+				<button id="btn-import" title="Load a layout JSON">Import</button>
+				<button id="btn-export" title="Save the layout as JSON">Export</button>
+				<button id="btn-clear" title="Remove all boards from the layout">Clear</button>
+			</div>
+			<button id="btn-build" class="primary big" title="Create / update the panel PCB in this project">Build panel</button>
+		</header>
+		<div class="main">
+			<aside class="library">
+				<div class="pane-head">
+					<span>Boards in project</span>
+					<span>
+						<button id="btn-reload" class="icon" title="Re-read all boards used in the panel (after editing them)">⟳ all</button>
+						<button id="btn-refresh" class="icon" title="Refresh PCB list">↻</button>
+					</span>
+				</div>
+				<div id="library-list"></div>
+				<div class="keys">
+					<b>Mouse</b> drag move · wheel zoom · right/middle drag pan · Alt = no snap<br /><b>Tabs</b> click to select · drag along edge · Del removes · T adds<br /><b>Rail cuts</b> drag to move · click + Del removes<br /><b>Guides</b> drag out of a ruler · drag back to delete · dbl-click deletes<br />
+					<b>Keys</b> R/⇧R rotate · Del · Ctrl+D dup · arrows nudge (⇧ fine) · L lock · F fit
+				</div>
+			</aside>
+			<section class="stage">
+				<canvas id="canvas"></canvas>
+			</section>
+			<aside class="inspector">
+				<nav class="tabs">
+					<button id="tab-panel" class="active">Panel</button>
+					<button id="tab-selection">Selection</button>
+					<button id="tab-issues">Issues <span id="issues-badge" class="badge"></span></button>
+				</nav>
+				<div id="inspector-body"></div>
+			</aside>
+		</div>
+		<footer class="statusbar">
+			<span id="status-geo"></span>
+			<span id="status-msg"></span>
+			<span id="status-cursor"></span>
+		</footer>
+		<script>/*__SCRIPT__*/</script>
+	</body>
+</html>

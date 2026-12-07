@@ -1,0 +1,3 @@
+{ "version": 1, "boardFiles": { "r": "../fixtures/rect30x20.epcb2" },
+  "config": { "name": "VGrid" },
+  "instances": [], "manualTabs": [], "vcuts": [] }

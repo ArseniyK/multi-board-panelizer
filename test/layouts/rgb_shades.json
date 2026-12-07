@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "boardFiles": {
+    "leds": "../fixtures/RGB_Shades_LEDs.epcb2",
+    "ctrl": "../fixtures/RGB_Shades_Controller.epcb2",
+    "arms": "../fixtures/RGB_Shades_Frame_Arm_1.epcb2"
+  },
+  "config": { "name": "RGB_Shades_Panel", "frame": { "type": "full" } },
+  "instances": [
+    { "uid": "a", "boardId": "leds", "x": 0, "y": 0, "rot": 0 },
+    { "uid": "b", "boardId": "ctrl", "x": 0, "y": 39.33, "rot": 0 },
+    { "uid": "c", "boardId": "arms", "x": 0, "y": 84.9, "rot": 0 }
+  ],
+  "manualTabs": [],
+  "vcuts": []
+}

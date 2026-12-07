@@ -1,0 +1,70 @@
+{
+	"name": "panelizer",
+	"uuid": "a5db931d64b44147872728df5f444c7b",
+	"displayName": "Panelizer – multi-board panels",
+	"description": "KiKit-style panelization for EasyEDA Pro: place different boards, add tabs with mousebites, V-cuts, rails, fiducials and tooling holes, then build a native panel PCB.",
+	"version": "0.1.3",
+	"publisher": "arseniy",
+	"engines": {
+		"eda": "^3.2.0"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "extension-store",
+		"url": ""
+	},
+	"categories": "PCB",
+	"keywords": [
+		"Panel",
+		"Panelization",
+		"Mousebite",
+		"V-cut",
+		"JLCPCB"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "",
+	"bugs": "",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"home": [
+			{
+				"id": "panelizer-home",
+				"title": "Panelizer",
+				"menuItems": [
+					{
+						"id": "open",
+						"title": "Open Panelizer…",
+						"registerFn": "openPanelizer"
+					},
+					{
+						"id": "about",
+						"title": "About",
+						"registerFn": "about"
+					}
+				]
+			}
+		],
+		"pcb": [
+			{
+				"id": "panelizer-pcb",
+				"title": "Panelizer",
+				"menuItems": [
+					{
+						"id": "open",
+						"title": "Open Panelizer…",
+						"registerFn": "openPanelizer"
+					},
+					{
+						"id": "about",
+						"title": "About",
+						"registerFn": "about"
+					}
+				]
+			}
+		]
+	}
+}
