@@ -79,6 +79,12 @@ function snapshot(): string {
 
 let lastSnap = '';
 
+/** Uuid of the PCB this project's panel was last built into (only that one is rebuilt without a warning). */
+function panelPcbUuid(): string | undefined {
+	const v = edaApi.loadStored(`panelPcb:${S.project}`);
+	return typeof v === 'string' ? v : undefined;
+}
+
 function commit(): void {
 	if (S.ov.selTab !== undefined && !S.selTabUid)
 		S.ov.selTab = undefined;
@@ -288,7 +294,7 @@ async function ensureLoaded(id: string, force = false): Promise<Board | undefine
 	slot.error = undefined;
 	renderLibrary();
 	try {
-		const src = await edaApi.readPcbSource(id);
+		const src = await edaApi.readPcbSource(id, `Board "${slot.info.name}"`);
 		slot.board = loadBoard(id, slot.info.name, src);
 		if (!slot.board.region.length)
 			slot.error = 'no closed board outline';
@@ -1925,16 +1931,34 @@ async function buildPanel(): Promise<void> {
 	const errors = geo.issues.filter(i => i.level === 'error');
 	const go = async () => {
 		const name = S.layout.config.name.trim() || 'Panel';
-		const exists = edaApi.hasEda() && (await edaApi.listPcbs()).some(p => p.name === name);
+		const pcbs = edaApi.hasEda() ? await edaApi.listPcbs() : [];
+		const sameName = pcbs.filter(p => p.name === name);
+		// never overwrite a board that is part of this panel
+		const usedBoards = new Set(S.layout.instances.map(i => i.boardId));
+		const clash = sameName.find(p => usedBoards.has(p.uuid));
+		if (clash) {
+			modal('Name belongs to a board', h('div', {}, h('p', {}, `"${name}" is one of the boards in this panel. Building would replace that board with the panel.`), h('p', { class: 'hint' }, 'Choose another PCB name in the Panel tab.')), [
+				{ label: 'OK', primary: true, onclick: () => {
+					S.inspectorTab = 'panel';
+					renderInspector();
+				} },
+			]);
+			return;
+		}
+		const built = panelPcbUuid();
+		const known = built ? pcbs.find(p => p.uuid === built) : undefined;
+		// the PCB this panel was built into before (kept even if renamed), else one with the same name
+		const target = known && known.name === name ? known : sameName[0];
 		const run = async () => {
 			showBusy(`Building "${name}"…`);
 			try {
 				let stats: any;
-				await edaApi.writePanelPcb(name, (docUuid) => {
+				const uuid = await edaApi.writePanelPcb(name, (docUuid) => {
 					const res = buildPanelSource(geo, S.layout, { docUuid });
 					stats = res.stats;
 					return res.source;
-				}, true);
+				}, target?.uuid);
+				void edaApi.saveStored(`panelPcb:${S.project}`, uuid);
 				edaApi.toast(`Panel "${name}" built: ${stats.components} components${stats.unknownTypes.length ? `, check: ${stats.unknownTypes.join(', ')}` : ''}`, 'success');
 				const pr = edaApi.buildInfo.lastPourRebuild;
 				const pours = stats.pours ?? 0;
@@ -1947,6 +1971,8 @@ async function buildPanel(): Promise<void> {
 					edaApi.toast(`${pours - pr.filled} copper pour(s) came out empty after the rebuild: check their net is connected on the panel`, 'warn');
 				else if (pours && pr && 'error' in pr)
 					edaApi.toast(`Copper pours: ${pr.error}. Use Rebuild All Copper Pours in the PCB editor.`, 'warn');
+				if (edaApi.buildInfo.saveError)
+					edaApi.toast(`The panel was written but could not be saved: ${edaApi.buildInfo.saveError}. Save it in the PCB editor.`, 'warn');
 				setStatus(`Built "${name}".${pourMsg} Run DRC in the PCB editor before ordering.`);
 				await refreshPcbList();
 			}
@@ -1966,10 +1992,17 @@ async function buildPanel(): Promise<void> {
 				hideBusy();
 			}
 		};
-		if (exists) {
-			modal('Overwrite panel?', h('p', {}, `A PCB called "${name}" already exists in this project. Rebuild replaces its contents.`), [
+		if (target && target.uuid === built) {
+			modal('Rebuild panel?', h('p', {}, `Rebuild replaces the contents of "${name}", the PCB this panel was built into before.`), [
 				{ label: 'Cancel' },
 				{ label: 'Rebuild', primary: true, onclick: () => { void run(); } },
+			]);
+		}
+		else if (target) {
+			// same name, but not a PCB this panel built: could be anything the user made
+			modal('Overwrite an existing PCB?', h('div', {}, h('p', {}, `A PCB called "${name}" already exists, and it was not built by this panel. Building replaces everything in it.`), h('p', { class: 'hint' }, 'Cancel and choose another PCB name in the Panel tab if that PCB holds anything you need.')), [
+				{ label: 'Cancel', primary: true },
+				{ label: 'Overwrite', danger: true, onclick: () => { void run(); } },
 			]);
 		}
 		else {
