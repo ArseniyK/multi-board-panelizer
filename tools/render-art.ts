@@ -3,7 +3,9 @@
  * flat style: boards, tabs, mousebites, rails, plus top-side tracks, pads and
  * silkscreen from the boards.
  *
- *   npx tsx tools/render-art.ts layout.panel.json boardsDir out.svg
+ *   npx tsx tools/render-art.ts layout.panel.json boardsDir out.svg [--outline]
+ *
+ * --outline draws only the board shapes (no tracks, pads or silkscreen).
  *
  * Boards are found in boardsDir by the names in the layout's boardNames.
  */
@@ -20,7 +22,9 @@ import { liveRecs } from '../src/core/source';
 
 const C = { bg: '#171b22', rail: '#26704a', board: '#2e8b57', trace: '#3fa36a', pad: '#e2b34f', silk: '#eef2ee', hole: '#171b22', fidRing: '#5b6270', fid: '#f2c94c' };
 
-const [layoutFile, boardsDir, outFile] = process.argv.slice(2);
+const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const outlineOnly = process.argv.includes('--outline');
+const [layoutFile, boardsDir, outFile] = args;
 const raw = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
 const layout = normalizeLayout(raw);
 const boards = new Map<string, Board>();
@@ -117,7 +121,8 @@ for (const t of geo.tabs) out.push(`<path d="${mpPath([t.poly])}" fill="${C.boar
 geo.placed.forEach((p, i) => {
 	out.push(`<clipPath id="c${i}"><path d="${mpPath(p.region)}" clip-rule="evenodd"/></clipPath>`);
 	out.push(`<path d="${mpPath(p.region)}" fill="${C.board}" fill-rule="evenodd"/>`);
-	out.push(`<g clip-path="url(#c${i})">${boardArt(p.board, p.T)}</g>`);
+	if (!outlineOnly)
+		out.push(`<g clip-path="url(#c${i})">${boardArt(p.board, p.T)}</g>`);
 });
 for (const h of geo.holes) out.push(`<circle cx="${toMm(h.x)}" cy="${fy(h.y)}" r="${toMm(h.d / 2)}" fill="${C.hole}"/>`);
 for (const f of geo.fiducials) {
