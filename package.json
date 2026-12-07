@@ -1,5 +1,5 @@
 {
-	"name": "easyeda-panelizer",
+	"name": "multi-board-panelizer",
 	"type": "module",
 	"version": "0.1.3",
 	"description": "Multi-board PCB panelization extension for EasyEDA Pro (tabs, mousebites, V-cuts, rails, fiducials)",
