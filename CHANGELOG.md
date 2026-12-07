@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.4 — 2026-12-07
+
+- Build safety: the panel is written only when its PCB is the active document in EasyEDA; if
+  another tab takes the focus during the build, it is switched back once, otherwise the build
+  stops without changing anything. Boards are read the same way, and a document that does not
+  finish loading in time is an error.
+- The panel PCB is remembered per project. A panel name that belongs to a board used in the panel
+  is refused, and overwriting any other existing PCB asks first.
+- A failed save after the build is reported.
+- Board files: a later record of the same item replaces the earlier one and deleted items stay
+  deleted.
+- The layout is saved right after each edit and when the window is closed.
+- Missing boards are named in the Issues tab; importing a layout with boards that are not in the
+  project warns about them by name.
+- Repository, homepage and issue links; new banner.
+
 ## 0.1.3 — 2026-12-07
 
 - Minimum panel size (default 70 × 70 mm, JLCPCB's assembly minimum): rails grow to reach it.
