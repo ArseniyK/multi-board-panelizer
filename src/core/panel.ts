@@ -89,12 +89,24 @@ const SIDES: Array<{ side: Side; n: Pt; t: Pt }> = [
 const add = (a: Pt, b: Pt, k = 1): Pt => ({ x: a.x + b.x * k, y: a.y + b.y * k });
 const dot = (a: Pt, b: Pt): number => a.x * b.x + a.y * b.y;
 
-export function placeBoards(layout: PanelLayout, boards: Map<string, Board>, issues: Array<Issue> = []): Array<PlacedBoard> {
+/** Name of a board id and why it is missing, for issue messages. */
+export type BoardInfoFn = (id: string) => { name?: string; reason?: string } | undefined;
+
+export function placeBoards(layout: PanelLayout, boards: Map<string, Board>, issues: Array<Issue> = [], boardInfo: BoardInfoFn = () => undefined): Array<PlacedBoard> {
+	const missing = new Set<string>();
 	const out: Array<PlacedBoard> = [];
 	layout.instances.forEach((inst) => {
 		const board = boards.get(inst.boardId);
 		if (!board) {
-			issues.push({ level: 'error', msg: `Board ${inst.boardId} is not loaded` });
+			if (!missing.has(inst.boardId)) {
+				missing.add(inst.boardId);
+				const n = layout.instances.filter(i => i.boardId === inst.boardId).length;
+				const info = boardInfo(inst.boardId);
+				const what = info?.name ? `Board "${info.name}"` : `A board of the layout (id ${inst.boardId.slice(0, 8)}…)`;
+				const why = info?.reason ?? (info?.name ? 'is not loaded' : 'is not in this project');
+				const copies = n === 1 ? '1 copy is' : `${n} copies are`;
+				issues.push({ level: 'error', msg: `${what} ${why}, so ${copies} left out of the panel. Add the board to the project or delete ${n === 1 ? 'it' : 'them'} from the layout.` });
+			}
 			return;
 		}
 		if (inst.piece !== undefined && !board.region[inst.piece]) {
@@ -466,10 +478,10 @@ export function millFillets(substrate: MultiPolygon, geo: PanelGeometry, frame: 
 	return clip('union', substrate, fillets).filter(poly => Math.abs(ringAreaRaw(poly[0])) > 80);
 }
 
-export function computePanel(layout: PanelLayout, boards: Map<string, Board>): PanelGeometry {
+export function computePanel(layout: PanelLayout, boards: Map<string, Board>, boardInfo?: BoardInfoFn): PanelGeometry {
 	const cfg = layout.config;
 	const issues: Array<Issue> = [];
-	const placed = placeBoards(layout, boards, issues);
+	const placed = placeBoards(layout, boards, issues, boardInfo);
 	const geo: PanelGeometry = { placed, pieces: [], frameCuts: [], railCutSegs: [], frame: [], tabs: [], substrate: [], holes: [], fiducials: [], vcuts: [], outer: emptyBBox(), issues };
 	const live = placed.filter(p => p.region.length);
 	for (const p of placed) {

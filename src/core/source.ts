@@ -85,9 +85,29 @@ export function findPcbDoc(docs: Array<Doc>): Doc | undefined {
 	return docs.find(d => d.docType === 'PCB');
 }
 
-/** Live (non-tombstone) records of a doc, excluding DOCHEAD. */
+/**
+ * Current state of a record list: a later record with the same type and id
+ * replaces an earlier one, and a tombstone deletes it. Records without an id
+ * are kept as they are (minus tombstones). Order follows the last occurrence.
+ */
+export function currentRecs(recs: Array<Rec>): Array<Rec> {
+	const last = new Map<string, number>();
+	recs.forEach((r, i) => {
+		if (r.h.id !== undefined && r.h.id !== null)
+			last.set(`${r.h.type}\u0000${JSON.stringify(r.h.id)}`, i);
+	});
+	return recs.filter((r, i) => {
+		if (r.b === null)
+			return false;
+		if (r.h.id === undefined || r.h.id === null)
+			return true;
+		return last.get(`${r.h.type}\u0000${JSON.stringify(r.h.id)}`) === i;
+	});
+}
+
+/** Live records of a doc (latest version of each item, no tombstones), excluding DOCHEAD. */
 export function liveRecs(doc: Doc): Array<Rec> {
-	return doc.recs.filter(r => r.b !== null && r.h.type !== 'DOCHEAD');
+	return currentRecs(doc.recs).filter(r => r.h.type !== 'DOCHEAD');
 }
 
 /** Random 16-hex id like the ones EasyEDA uses for primitives. */

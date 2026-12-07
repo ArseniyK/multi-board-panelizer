@@ -20,7 +20,8 @@ import { PanelView, RULER } from './view';
 // ---------------------------------------------------------------------------
 // state
 // ---------------------------------------------------------------------------
-interface BoardSlot { info: PcbInfo; board?: Board; loading?: boolean; error?: string }
+/** `missing`: a board the layout uses that is not a PCB of this project (never read). */
+interface BoardSlot { info: PcbInfo; board?: Board; loading?: boolean; error?: string; missing?: boolean }
 
 const S = {
 	project: 'default',
@@ -46,6 +47,15 @@ function boardsMap(): Map<string, Board> {
 			m.set(id, s.board);
 	}
 	return m;
+}
+
+/** Board name and loading state for "board missing" issues. */
+function boardInfo(id: string): { name?: string; reason?: string } | undefined {
+	const s = S.slots.get(id);
+	if (!s)
+		return undefined;
+	const reason = s.loading ? 'is still loading' : s.error ? `could not be loaded (${s.error})` : undefined;
+	return { name: s.info.name, reason };
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector(sel) as T;
@@ -196,12 +206,20 @@ function pruneSelection(): void {
 
 let saveTimer: any;
 let recomputeTimer: any;
+/** Store the layout now if a save is pending (also used when the window closes). */
+function flushSave(): void {
+	if (saveTimer === undefined)
+		return;
+	clearTimeout(saveTimer);
+	saveTimer = undefined;
+	void edaApi.saveStored(`layout:${S.project}`, { layout: S.layout, names: Object.fromEntries([...S.slots].map(([k, v]) => [k, v.info.name])) });
+}
 function changed(opts: { inspector?: boolean } = {}): void {
 	S.copperChecked = false;
 	clearTimeout(recomputeTimer);
 	recomputeTimer = setTimeout(recompute, 15);
 	clearTimeout(saveTimer);
-	saveTimer = setTimeout(() => edaApi.saveStored(`layout:${S.project}`, { layout: S.layout, names: Object.fromEntries([...S.slots].map(([k, v]) => [k, v.info.name])) }), 600);
+	saveTimer = setTimeout(flushSave, 250);
 	if (opts.inspector !== false)
 		renderInspector();
 	renderLibrary();
@@ -215,7 +233,7 @@ function refit(): void {
 
 function recompute(): void {
 	try {
-		S.geo = computePanel(S.layout, boardsMap());
+		S.geo = computePanel(S.layout, boardsMap(), boardInfo);
 	}
 	catch (e: any) {
 		S.geo = undefined;
@@ -271,7 +289,9 @@ async function refreshPcbList(): Promise<void> {
 	const list = await edaApi.listPcbs();
 	for (const p of list) {
 		const s = S.slots.get(p.uuid);
-		if (s)
+		if (s?.missing)
+			S.slots.set(p.uuid, { info: p });
+		else if (s)
 			s.info = p;
 		else S.slots.set(p.uuid, { info: p });
 	}
@@ -286,7 +306,7 @@ async function refreshPcbList(): Promise<void> {
 
 async function ensureLoaded(id: string, force = false): Promise<Board | undefined> {
 	const slot = S.slots.get(id);
-	if (!slot)
+	if (!slot || slot.missing)
 		return undefined;
 	if (slot.board && !force)
 		return slot.board;
@@ -778,7 +798,7 @@ function tryTabEdit(edit: () => { uid: string } | undefined, what: string, quiet
 		S.layout = normalizeLayout(JSON.parse(before));
 		return false;
 	}
-	const geo = computePanel(S.layout, boardsMap());
+	const geo = computePanel(S.layout, boardsMap(), boardInfo);
 	if (!geo.tabs.some(t => t.manualUid === mt.uid)) {
 		S.layout = normalizeLayout(JSON.parse(before));
 		if (!quiet) {
@@ -2053,11 +2073,23 @@ function importLayout(): void {
 						inst.boardId = m[0];
 				}
 			}
+			// boards the layout uses that this project doesn't have: keep them visible by name
+			const missing = new Map<string, string>();
+			for (const inst of lay.instances) {
+				if (!S.slots.has(inst.boardId))
+					missing.set(inst.boardId, names[inst.boardId] ?? `unknown board ${inst.boardId.slice(0, 8)}…`);
+			}
+			for (const [id, name] of missing)
+				S.slots.set(id, { info: { uuid: id, name }, error: 'PCB not found in project', missing: true });
 			S.layout = lay;
 			S.ov.selection.clear();
 			commit();
 			await loadAllUsed();
 			refit();
+			if (missing.size) {
+				const list = [...missing.values()].map(n => `"${n}"`).join(', ');
+				edaApi.toast(`Imported, but ${missing.size === 1 ? 'this board is' : 'these boards are'} not in the project: ${list}. ${missing.size === 1 ? 'Its' : 'Their'} copies are left out; see the Issues tab.`, 'warn');
+			}
 		}
 		catch (e: any) {
 			edaApi.toast(`Import failed: ${e?.message ?? e}`, 'error');
@@ -2072,6 +2104,13 @@ function importLayout(): void {
 export async function boot(): Promise<void> {
 	const canvas = $<HTMLCanvasElement>('#canvas');
 	view = new PanelView(canvas);
+	// don't lose the last edit when the panelizer window is closed right after it
+	window.addEventListener('pagehide', flushSave);
+	window.addEventListener('beforeunload', flushSave);
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden')
+			flushSave();
+	});
 	const ro = new ResizeObserver(() => {
 		view.resize();
 		redraw();
@@ -2155,7 +2194,7 @@ export async function boot(): Promise<void> {
 		// keep names of boards referenced by the saved layout even if renamed/deleted
 		for (const [id, name] of Object.entries((stored?.names ?? {}) as Record<string, string>)) {
 			if (!S.slots.has(id) && S.layout.instances.some(i => i.boardId === id))
-				S.slots.set(id, { info: { uuid: id, name }, error: 'PCB not found in project' });
+				S.slots.set(id, { info: { uuid: id, name }, error: 'PCB not found in project', missing: true });
 		}
 		lastSnap = snapshot();
 		renderInspector();

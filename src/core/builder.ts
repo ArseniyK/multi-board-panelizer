@@ -14,7 +14,7 @@ import type { Doc, Rec } from './source';
 import { assignPieces, LAYER_MULTI, LAYER_OUTLINE, LAYER_TOP_SILK } from './board';
 import { flattenFlatPath, isMultiPath, mm, normAngle, round4, transformAnyPath, Xform } from './geom';
 import { clip, offsetTree } from './offset';
-import { hashId, liveRecs, serializeRecs } from './source';
+import { currentRecs, hashId, liveRecs, serializeRecs } from './source';
 
 /** PCB-doc records that describe the board/document rather than primitives. */
 const DOC_LEVEL = new Set([
@@ -331,7 +331,7 @@ export function buildPanelSource(geo: PanelGeometry, layout: PanelLayout, opt: B
 					continue;
 				seenLib.add(key);
 				libraryDocs++;
-				libOut.push(...d.recs.filter(r => r.b !== null));
+				libOut.push(...currentRecs(d.recs));
 			}
 		}
 	}

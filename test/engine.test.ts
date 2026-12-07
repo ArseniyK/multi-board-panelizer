@@ -683,3 +683,37 @@ rgbTest('minimum panel size grows the rails (JLCPCB 70 x 70)', () => {
 	lay.config.frame.type = 'none';
 	assert.ok(computePanel(lay, boards).issues.some(i => i.level === 'warning' && /minimum/.test(i.msg)));
 });
+
+test('later records replace earlier ones and tombstones delete (same type + id)', () => {
+	const src = [
+		'{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","uuid":"p"}|',
+		'{"type":"LINE","ticket":2,"id":"a"}||{"w":1}|',
+		'{"type":"LINE","ticket":3,"id":"b"}||{"w":2}|',
+		'{"type":"LINE","ticket":4,"id":"a"}||{"w":9}|',
+		'{"type":"LINE","ticket":5,"id":"b"}|||',
+		'{"type":"VIA","ticket":6,"id":"b"}||{"d":1}|',
+		'{"type":"META","ticket":7}||{"k":1}|',
+		'{"type":"META","ticket":8}||{"k":2}|',
+	].join('\n');
+	const recs = liveRecs(findPcbDoc(parseSource(src))!);
+	assert.deepEqual(recs.map(r => [r.h.type, r.h.id ?? null, r.b]), [
+		['LINE', 'a', { w: 9 }],
+		['VIA', 'b', { d: 1 }],
+		['META', null, { k: 1 }],
+		['META', null, { k: 2 }],
+	]);
+});
+
+test('missing board gives a readable issue with its name, once per board', () => {
+	const layout = emptyLayout();
+	layout.instances.push(
+		{ uid: 'i1', boardId: 'deadbeefcafe0001', x: 0, y: 0, rot: 0 } as any,
+		{ uid: 'i2', boardId: 'deadbeefcafe0001', x: 50, y: 0, rot: 0 } as any,
+		{ uid: 'i3', boardId: '0123456789abcdef', x: 100, y: 0, rot: 0 } as any,
+	);
+	const geo = computePanel(layout, new Map(), id => id === 'deadbeefcafe0001' ? { name: 'Controller', reason: 'could not be loaded (PCB not found in project)' } : undefined);
+	const msgs = geo.issues.filter(i => i.level === 'error').map(i => i.msg);
+	assert.equal(msgs.length, 2, msgs.join('\n'));
+	assert.match(msgs[0], /^Board "Controller" could not be loaded \(PCB not found in project\), so 2 copies are left out/);
+	assert.match(msgs[1], /^A board of the layout \(id 01234567…\) is not in this project, so 1 copy is left out/);
+});
