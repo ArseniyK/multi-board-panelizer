@@ -1,179 +1,200 @@
 # Panelizer for EasyEDA Pro
 
-KiKit / KiKakuKa-style panelization of **multiple different boards** inside EasyEDA Pro.
-Place boards on a canvas, let it generate tabs with mousebites, V-cuts, rails, fiducials and
-tooling holes, then **Build** a native, editable panel PCB in the same project.
+![Panelizer](images/banner.jpg)
+
+Put **several different boards** into one production panel without leaving EasyEDA Pro.
+Place the boards from your project on a canvas, let Panelizer add tabs with mousebites,
+V-cuts, rails or a frame, fiducials and tooling holes, then **Build** a native, editable
+panel PCB in the same project. Defaults follow JLCPCB's panel rules.
+
+It works like [KiKit](https://github.com/yaqwsx/KiKit) or KiKakuKa, but inside EasyEDA and with
+a visual editor.
+
+![Editor with mixed boards on rails](docs/gui-rails.jpg)
+
+## Features
+
+- **Any mix of boards** from the current project, any number of copies, any rotation.
+- **Placement**: drag & drop with snapping (outline-to-outline at the board spacing, edges,
+  centres, guides, grid), N × M arrays, automatic packing, rulers and guides.
+- **Tabs with mousebites**: automatic tabs that avoid copper and steep edges, or place, move,
+  resize and angle every tab yourself. KiKit-style *prolong* and *mill radius*.
+- **V-cuts**: per board side, as cut lines across the panel, or suggested automatically.
+- **Rails or frame**: top/bottom rails, left/right rails, a full frame with corner cuts, or a
+  **solid panel** where only a channel around each board is routed out.
+- **Rail cuts**: break rails into short pieces with mousebite rows or V-cuts; drag them where
+  you want them.
+- **Boards with several outlines** (for example glasses arms): split them into pieces and place
+  each piece on its own.
+- **Fiducials and tooling holes**: 4 fiducials in an asymmetric pattern, also on the bottom when
+  your boards have parts there; 2 mm tooling holes.
+- **JLCPCB rules**: 70 × 70 mm minimum panel size, 0.3 mm hole-to-hole and hole-to-outline gaps,
+  board spacing, V-cut panel limits. Live checks in the Issues tab.
+- **Native result**: the panel is an ordinary EasyEDA PCB with all parts, tracks, pours and
+  silkscreen; nets are kept apart per copy (`GND_P1`, `GND_P2` …).
 
 ## Install
 
-1. EasyEDA Pro → **Settings → Extensions → Extension Manager → Import** → choose
-   `build/dist/panelizer_v0.1.3.eext`.
-2. Enable it. A **Panelizer** menu appears on the Home and PCB screens → **Open Panelizer…**
+**From the Extensions Marketplace**: search for *Panelizer* on
+[jlcext.com](https://jlcext.com) and install it.
 
-(Requires EasyEDA Pro with extension API ≥ 3.2; uses `getDocumentSource` / `setDocumentSource`,
-which EasyEDA marks as beta.)
+**From a file**: in EasyEDA Pro open **Advanced → Extension Manager** (older versions:
+**Settings → Extensions → Extension Manager…**), click **Import Extension** and pick
+`multi-board-panelizer_vX.Y.Z.eext`. Updating: import the new file the same way.
 
-## Using it
+Requires EasyEDA Pro with extension API 3.2 or newer.
 
-| Area | What it does |
+## Quick start
+
+1. Open the project that contains your boards (one PCB per board).
+2. Menu **Panelizer → Open Panelizer…** (on the Home screen or in the PCB editor).
+3. In **Boards in project** on the left, press **+** next to each board you want, as many
+   times as you want copies.
+4. Arrange them: drag on the canvas, or use **Auto-pack…** / **Grid…**.
+5. Pick the frame in the **Panel** tab (rails top + bottom is the default) and check the
+   **Issues** tab: it must show no errors.
+6. Press **Build panel**. A new PCB named after *PCB name* is created (or updated) in the
+   project and opened.
+7. In the panel PCB, run **DRC** and look at the Gerber preview before ordering.
+
+Your layout is saved with the project automatically; **Export** / **Import** save it as a file.
+
+## Using the editor
+
+### Boards
+
+| Action | How |
 | --- | --- |
-| **Boards in project** (left) | Every PCB in the project. **+** adds one to the panel (reads its source on first use). **⟳** re-reads it after you edit the board; **⟳ all** re-reads every board in the panel. |
-| **Canvas** | Drag boards (snaps to neighbours at the board spacing; Alt = free), wheel zoom, right/middle-drag pan, marquee select. **R / Shift+R** rotate, **Del**, **Ctrl+D** duplicate, arrows nudge (Shift = 0.1 mm), **L** lock, **F** fit, **Ctrl+Z / Ctrl+Shift+Z**. |
-| **Rulers & guides** | mm rulers on top/left show the cursor and the selection extent. Drag out of the top ruler for a horizontal guide, out of the left ruler for a vertical one; drag a guide to move it (snaps to board edges/centres and the panel outline), drop it on a ruler or double-click it to delete. Guides are saved with the layout. |
-| **Snap ▾** | Toggle snapping to the **outline gap** (pulls the real outlines, not bounding boxes, to exactly the board spacing — shows the live gap, red when below the fab minimum or overlapping), board edges & centres (incl. edge-to-edge at the spacing), guides and the grid (step 0.1–5 mm, **G** toggles). Alt while dragging = free. Also rulers on/off, orientation marks, panel centre lines, clear guides. |
-| **Orientation marks** | ▲ arrow = the board's own "up", ◤ flag = its original top-left corner, so rotated copies are easy to tell apart. |
-| **Grid…** | N×M array of one board, with gaps, rotation and "flip every other row/column". |
-| **Auto-pack…** | MaxRects packing of board bounding boxes (optional 90° rotation). Locked boards stay put. |
-| **Tabs** | Click any tab to select it: drag it along the edge (or onto another side), arrows nudge it, **Del** removes it, the Selection tab edits its width. Editing an auto tab switches only that board to **manual tabs** (its other tabs are frozen where they are); **Reset to auto** in the board's Selection panel goes back. Manual tabs belong to their board and follow it when it moves or rotates. A move/add that has nothing to connect to is refused. |
-| **Selected tab** | Selection panel edits: centre X / Y (stays on its edge), width, direction (panel default / axis / perpendicular / custom angle), mousebites for this tab only (panel default / custom drill, pitch, offset, prolong / off = solid tab), Duplicate (copy further along the edge), Delete, Reset board to auto. |
-| **Dragging a tab** | The tab slides along its board edge (preview drawn on the real, possibly curved edge) and snaps to guides, tabs on other boards (to line them up), the edge centre, the board ends (tab flush with the corner) and the grid — never onto a tab on the same edge. Dimension lines show the distance to the neighbouring tabs / board ends, the rulers mark the tab's extent, and the preview turns red when the tab could not reach anything or would overlap a tab. Pull it well away from the edge to move it to another side; Alt = no snapping. |
-| **Tab tool (T)** | Click next to a board edge to add a tab, click a tab to remove it. |
-| **V-cut tool (V)** | Click = horizontal cut, Shift+click = vertical; click a cut again to remove it. |
-| **Suggest V-cuts** | Marks straight sides of rectangular boards as V-cut wherever a full-length line does not cross a board. |
-| **Selection tab** | Position, rotation, lock, and **separation per side** (Auto tabs / Tabs / V-cut / None). |
-| **Panel tab** | Spacing, **solid panel** mode (keep all material, route only a channel of *cut width* around each board; tabs become short bridges across the channel), frame (none / top+bottom rails / left+right rails / full frame), tabs, mousebites, tooling holes, fiducials, rail label, V-cut layer, net & designator renaming. |
-| **Issues tab** | Live validation; click an issue to jump to it. **Check copper** adds copper-clearance checks. |
-| **Build panel** | Creates (or rebuilds) a PCB named after the *PCB name* setting. Layouts auto-save per project; **Export / Import** saves them as JSON. |
+| Add a board | **+** in the board list |
+| Re-read a board after editing it | **⟳** next to the board, **⟳ all** for every board in the panel |
+| Move | drag; arrows nudge 1 mm, Shift + arrows 0.1 mm |
+| Rotate | **R** / **Shift+R**, or the Selection tab |
+| Duplicate / delete | **Ctrl+D** / **Del** |
+| Lock (Auto-pack leaves it alone) | **L** |
+| Fit view / zoom / pan | **F** / wheel / right- or middle-drag |
+| Undo / redo | **Ctrl+Z** / **Ctrl+Shift+Z** |
+| Free move (no snapping) | hold **Alt** while dragging |
 
-### What the build produces
+**Snap ▾** chooses what boards snap to: the real outline of the neighbours at exactly the board
+spacing (the live gap is shown, red when too small), board edges and centres, guides and the
+grid (**G** toggles). Drag out of a ruler to create a guide; drag it back to remove it.
 
-* Every board instance with all primitives (tracks, arcs, vias, pads, pours, silk, regions,
-  components and their attributes) rotated / moved into place; ids are regenerated so
-  instances never collide.
-* Nets suffixed per instance (`GND_P1`, `GND_P2` …) so copies are not connected to each other;
-  designators suffixed only when they clash (configurable).
-* One merged **board outline** (boards ∪ frame ∪ tabs) on the Board Outline layer.
-* Mousebites and tooling holes as non-plated holes (Multi-Layer circular fills, as EasyEDA's own
-  stamp holes), fiducials as pads with a mask opening — 4 by default as JLCPCB asks (three corners, the
-  fourth shifted 5 mm along the rail so the set stays asymmetric; 3 = classic L pattern) —
-  (top, plus the same set on the bottom when
-  any board has bottom-side parts — Panel → *Fiducial sides*: Auto / Top only / Top + bottom), label on top silk,
-  V-cut lines + "V-CUT" text on the Document layer (EasyEDA's default V-cut layer; selectable).
+The ▲ arrow on each board marks its own "up" and the corner flag its original top-left corner,
+so rotated copies are easy to tell apart.
 
-### Tab direction
+### Tabs
 
-**Panel axis** (default) runs every tab along X / Y. **Perpendicular to edge** turns each tab so it
-meets the board edge at 90° (KiKit style) — better on curved and diagonal edges, which then also
-accept tabs. Each tab can override the panel setting in its inspector.
+Tabs are created automatically on every side that faces a neighbour or the frame. Click a tab to
+select it:
 
-### Mousebite prolongation (default 0.5 mm)
+- drag it along the edge (it snaps to other tabs, the edge centre, the board ends and guides);
+  pull it away from the edge to move it to another side;
+- the **Selection** tab edits its position, width, direction (panel axis, perpendicular to the
+  edge, or any angle) and its mousebites (panel default, custom, or none for a solid tab);
+- **Duplicate** copies it further along the edge, **Del** removes it.
 
-Like KiKit's mousebite `prolong`: each hole row is extended past both sides of the tab and the
-holes are spread along the whole prolonged cut, so the end holes cut through the mill-radius
-fillets and no lip is left after breaking. Prolonged holes that would come too close to copper
-are dropped automatically. 0 = holes only within the tab width.
+Editing a tab switches only that board to manual tabs; its other tabs stay where they are.
+**Reset to auto** in the board's Selection panel goes back. The **Tab** tool (**T**) adds a tab
+where you click.
+
+Per board side you can choose *Auto tabs*, *Tabs*, *V-cut* or *None* in the Selection tab.
+
+### V-cuts
+
+Set a side to *V-cut*, use **Suggest V-cuts** for rectangular boards, or the **V-cut** tool
+(**V**): click for a horizontal cut, Shift+click for a vertical one, click a cut to remove it.
+
+![V-scored array](examples/02-grid-vcut.png)
+
+### Frame, rails and solid panels
+
+In the **Panel** tab, *Frame / rails* is one of none, rails top + bottom, rails left + right or
+full frame. With a full frame, *Corner cuts* add break lines at the frame's inner corners.
+
+**Solid panel** keeps all the material and routes only a channel (*Cut width*, 2 mm) around
+each board; tabs become short bridges across the channel.
+
+![Solid panel](docs/gui-solid.jpg)
 
 ### Rail cuts
 
-Break rails / the frame into short pieces after depaneling: **Cut rails every … mm** adds evenly
-spaced cuts across every rail (stepping around tooling holes and fiducials), and the **✂ Rail cut**
-tool (C) adds a cut across the rail you click (click it again to remove). Cuts are mousebite rows
-across the rail or V-cuts (V-cuts always run across the whole panel), per *Rail / frame cut type*.
-Works with top/bottom rails, left/right rails, full frames and **solid panels**: there the
-scrap sheet acts as the rail — spaced cuts run from each panel edge inward until they reach a
-routing channel, and a click with the tool cuts across the scrap at that spot from channel to
-channel (shorter direction; Shift = the other one).
+*Cut rails every … mm* adds evenly spaced cuts across the rails (they step around tooling holes
+and fiducials). The **✂ Rail cut** tool (**C**) adds a cut where you click. Drag any cut to move
+it; click it to select it, then type an exact position or press **Del**. Cuts are mousebite
+rows or V-cuts (*Rail / frame cut type*). Mousebite rows stop 0.3 mm short of the outline so
+DRC stays clean.
 
-**Minimum panel size.** Panel → Frame → *Min panel width / height* (default 70 × 70 mm,
-JLCPCB's minimum for SMT assembly; 0 = off). If the panel is smaller, the rails that run across
-the short direction get wider (fiducials and tooling holes stay at their distance from the panel
-edge), and rails along it get longer. With no rails in that direction you get a warning instead.
+### Boards with several outlines
 
-**Copper pours.** Each board's pours are clipped to that board's own outline, pulled back by
-*tab copper clearance* (0.3 mm): the panel outline has no edge where a tab joins a board, so
-otherwise EasyEDA would pour ground into tabs, mousebites and rails. Pour fills (POURED) are
-not copied — the build asks EasyEDA to rebuild all pours on the panel (or use Rebuild All Copper
-Pours in the PCB editor if your version can't do it from an extension).
+If one PCB holds several separate boards, select it and press **Split into pieces**. Each
+outline becomes its own item that you can move, rotate and tab on its own. Parts, tracks and
+silkscreen go with the piece they sit on. **Merge pieces back** returns them to one board.
 
-**DRC-safe holes.** Rail / frame cut rows stop 0.3 mm (JLCPCB minimum, *fab.minHoleGap*)
-short of every outline, so EasyEDA's hole-to-outline DRC stays clean; the thin web left at
-each end breaks with the rest of the row. Holes from different rows (two tabs or a tab and
-a rail cut meeting) are also kept ≥ 0.3 mm apart edge to edge; duplicates are dropped and
-reported in Issues. Mousebites on tabs are 0.6 mm holes at 0.95 mm pitch (0.35 mm webs),
-inside JLCPCB's 0.35–0.4 mm recommendation.
+![Split pieces in a full frame](docs/gui-split.jpg)
 
-**Moving rail cuts.** In Select or Rail cut mode, drag any rail cut line to slide
-it along the rail (snaps to grid, guides, board edges and panel centre; Alt =
-free). Click a cut in Select mode to select it: the inspector shows its
-position (type an exact value) and a Delete button; arrow keys nudge it (Shift =
-0.1 mm) and Del removes it. The evenly spaced cuts can be moved too: the first
-time you move or delete one, all of them become individual cuts (spacing is set
-to 0) so the rest stay where they were.
+## Panel settings
 
-### Frame cuts
+| Group | Settings (defaults) |
+| --- | --- |
+| Panel | PCB name, board spacing (2 mm) |
+| Frame | solid panel, cut width (2 mm), frame type (rails top + bottom), rail width (5 mm), gap to frame, corner radius (1 mm), **min panel width / height (70 × 70 mm)**, corner cuts, rail cut spacing, rail cut type |
+| Tabs | auto tabs, direction, width (5 mm), spacing (40 mm), min / max per side, max length (12 mm), avoid copper, mill radius (1 mm) |
+| Mousebites | on, drill (0.6 mm), pitch (0.95 mm), offset into the board (0.25 mm), prolong (0.5 mm) |
+| Tooling holes | 2 mm, 2.5 mm from the edge, 5 mm from the ends |
+| Fiducials | 1 mm pad, 2 mm opening, 3.85 mm from the edge, 4 per side, sides: auto / top / top + bottom |
+| Label | rail text (defaults to the PCB name) |
+| Output | V-cut layer, copper clearance for tabs and V-cuts, net and designator renaming |
 
-Like KiKit's `framing: frame; cuts: …`: with a full frame, **Frame cuts** (vertical / horizontal /
-both) add break lines at the frame's inner corners so the rails can be snapped apart after
-depaneling — either a row of mousebites across the rail or full-length V-cuts. Tooling holes move
-into the corner squares when a cut would hit them.
+If a panel is smaller than the minimum size, the rails that run across the short direction get
+wider (fiducials and tooling holes keep their distance from the panel edge).
 
-### Mill radius (on by default, 1 mm)
+## What the build produces
 
-Like KiKit's `--post 'millradius: 1mm'`: the outline is post-processed as if cut by a
-2 mm router bit, so the inner corners where a tab meets a board, another board or the
-frame/sheet get 1 mm fillets (and solid-panel channel ends become round). Unlike a global
-pass, fillets are computed per tab against only what it touches, so the boards' own
-outlines are never changed and narrow gaps are not filled. Set to 0 for sharp corners.
-A warning is shown when the board spacing, gap to frame or cut width is narrower than the bit.
+- Every board copy with all its primitives (parts, tracks, vias, pads, pours, regions, silk),
+  moved and rotated into place with fresh ids.
+- Nets renamed per copy (`GND_P1`, `GND_P2` …) so copies are not connected to each other;
+  designators renamed only when they clash.
+- One board outline for the whole panel (boards, frame and tabs merged).
+- Mousebites and tooling holes as non-plated holes, fiducials as pads with a mask opening, the
+  label on the top silkscreen, V-cut lines on the Document layer.
+- Copper pours are clipped to their own board (0.3 mm inside its edge) so no copper ends up in
+  tabs or rails, and all pours are rebuilt on the panel. If your EasyEDA version cannot do this
+  from an extension, the status line says so: run *Rebuild All Copper Pours* yourself.
 
-### Boards with several separate outlines (split into pieces)
+Building again updates the same panel PCB.
 
-If one EasyEDA PCB holds several separate boards (e.g. glasses arms, small
-breakouts), select it and press **Split into pieces** in the Selection panel.
-Each closed outline becomes its own item: drag, rotate, lock or tab it
-independently. Parts, tracks and silkscreen follow the piece they sit on; the
-few items that span two outlines go with the piece holding most of them (the
-toast tells you how many). Duplicating split pieces makes a separate set, so
-merging one set never pulls in the copies; layouts from older versions are
-repaired the same way on Import. Pieces are labelled `#1…#n`; **Select all pieces** picks
-the whole set and **Merge pieces back** returns them to one board, keeping the
-selected piece where it is.
+## Checks
 
-### Checks
+The Issues tab lists errors and warnings as you work; click one to jump to it:
+overlapping boards, a panel that falls apart, boards with no tab or a single tab, spacing below
+the fab minimum, V-cuts that cross a board, V-cut panels outside 70 × 70 … 475 × 475 mm,
+mousebite pitch below the 0.3 mm hole gap, panels below the minimum size, mixed layer counts.
+**Check copper** also looks for copper close to mousebites and V-cuts.
 
-Overlapping boards, a panel that falls apart into separate pieces, spacing below the fab minimum, boards/pieces with no tab (would fall out) or a
-single tab, V-cuts crossing a board, parallel V-cuts closer than 2 mm, V-cut panel size outside
-70×70…475×475 mm, mixed copper layer counts, and (Check copper) copper within the configured
-clearance of mousebites or V-cuts. Auto tabs avoid steep edges and slide away from copper.
+## Examples
 
-### JLCPCB defaults
+The [examples](examples/) folder has generic boards and panel layouts, rendered here:
 
-5 mm rails, 2 mm tooling holes, 1 mm fiducials 3.85 mm from the panel edge with 2 mm mask
-opening, 2 mm board spacing, 5 mm tabs with 0.6 mm holes at 0.95 mm pitch. All values are
-editable in the Panel tab. Always run DRC and check the Gerber preview before ordering.
+| | |
+| --- | --- |
+| ![Mixed boards on rails](examples/01-mixed-rails.png) | ![Solid panel](examples/03-solid-panel.png) |
+| Mixed boards on rails | Solid panel |
+| ![Split pieces](examples/04-split-pieces-frame.png) | ![Minimum size](examples/05-small-board-min-size.png) |
+| Split pieces in a full frame with corner cuts | Small boards grown to 70 × 70 mm |
+
+## Limitations
+
+- Boards can be rotated but not mirrored.
+- The merged outline uses fine line segments for arcs.
+- No merged BOM / pick-and-place export yet; EasyEDA's own BOM export works on the panel because
+  designators are unique.
+- Uses EasyEDA's document source API, which EasyEDA marks as beta.
+
+Always run DRC and check the Gerber preview before you order.
 
 ## Development
 
-```
-npm install
-npm test            # engine tests against real boards in test/fixtures
-npm run build       # → build/dist/panelizer_v0.1.3.eext
-npx tsx tools/panelize-cli.ts test/layouts/rgb_shades.json out/Panel.epcb2 out/panel.svg
-```
-
-```
-src/core/      pure TypeScript engine (no EasyEDA calls; runs in Node for tests/CLI)
-  source.ts    .epcb2 / document-source records parser & writer
-  geom.ts      transforms, EasyEDA path tokens (L / ARC / CIRCLE / R), polygon utils
-  board.ts     board loading, outline extraction (chains segments, arcs, holes)
-  panel.ts     placement, frame, tabs, mousebites, V-cuts, rails, substrate, validation
-  checks.ts    copper clearance (tracks, vias, free pads, footprint pads)
-  builder.ts   merged panel source (id remap, net/designator rename, panel features)
-  ops.ts pack.ts  grid array, auto-pack, V-cut suggestion
-src/ui/        IFrame editor (canvas view, inspector, EasyEDA bridge in eda.ts)
-src/index.ts   extension host: menu commands
-```
-
-The IFrame bundle and CSS are inlined into `iframe/index.html` at build time.
-
-### Known limitations (v0.1)
-
-* Board flipping/mirroring is not supported (rotation only).
-* Unknown primitive types (dimensions, images) are moved by their common coordinate fields and
-  reported after the build: check them in the panel.
-* Arcs in the merged outline are written as fine polylines.
-* Merged BOM/CPL for assembly is not generated yet (designators are unique, so EasyEDA's own BOM
-  export works on the panel).
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## License
 

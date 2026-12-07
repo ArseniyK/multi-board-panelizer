@@ -1,0 +1,136 @@
+{
+	"version": 1,
+	"config": {
+		"name": "Solid panel, outlines routed out",
+		"spacing": 2,
+		"frame": {
+			"type": "tb",
+			"width": 5,
+			"radius": 1,
+			"fill": true,
+			"cutWidth": 2,
+			"cuts": "none",
+			"cutType": "mousebites",
+			"cutSpacing": 0,
+			"minWidth": 70,
+			"minHeight": 70
+		},
+		"tabs": {
+			"auto": true,
+			"width": 5,
+			"spacing": 40,
+			"minPerSide": 1,
+			"maxPerSide": 6,
+			"maxLength": 12,
+			"overlap": 0.5,
+			"cornerClearance": 2,
+			"maxEdgeSlope": 0.35,
+			"avoidCopper": true,
+			"direction": "axis"
+		},
+		"mousebites": {
+			"enabled": true,
+			"drill": 0.6,
+			"pitch": 0.95,
+			"offset": 0.25,
+			"prolong": 0.5
+		},
+		"fiducials": {
+			"enabled": true,
+			"diameter": 1,
+			"opening": 2,
+			"edgeOffset": 3.85,
+			"endOffset": 10,
+			"sides": "auto",
+			"count": 4,
+			"asymOffset": 5
+		},
+		"tooling": {
+			"enabled": true,
+			"diameter": 2,
+			"edgeOffset": 2.5,
+			"endOffset": 5
+		},
+		"label": {
+			"enabled": true,
+			"text": ""
+		},
+		"vcut": {
+			"layer": 13,
+			"copperClearance": 0.4
+		},
+		"tabCopperClearance": 0.3,
+		"millRadius": 1,
+		"rename": {
+			"nets": "instance",
+			"designators": "dup-suffix"
+		},
+		"fab": {
+			"name": "JLCPCB",
+			"minPanel": [
+				0,
+				0
+			],
+			"maxPanel": [
+				0,
+				0
+			],
+			"minVcutPanel": [
+				70,
+				70
+			],
+			"maxVcutPanel": [
+				475,
+				475
+			],
+			"minSpacing": 1.6,
+			"minVcutSpacing": 2,
+			"minTabWidth": 5,
+			"minHoleGap": 0.3
+		}
+	},
+	"instances": [
+		{
+			"uid": "0009nlfc",
+			"boardId": "disc",
+			"rot": 0,
+			"x": 12.5000004,
+			"y": 44.50000135999999
+		},
+		{
+			"uid": "3h80bm1p",
+			"boardId": "disc",
+			"rot": 0,
+			"x": 39.5000012,
+			"y": 44.50000135999999
+		},
+		{
+			"uid": "xi2v1j9g",
+			"boardId": "bracket",
+			"rot": 0,
+			"x": 19.99999937,
+			"y": 15.000000479999999
+		},
+		{
+			"uid": "vmavbk08",
+			"boardId": "sensor",
+			"rot": 90,
+			"x": 51.99999906,
+			"y": 15.000000479999999
+		}
+	],
+	"manualTabs": [],
+	"vcuts": [],
+	"guides": [],
+	"railCuts": [],
+	"boardFiles": {
+		"disc": "boards/disc-25.epcb2",
+		"bracket": "boards/bracket-40x30.epcb2",
+		"sensor": "boards/sensor-30x20.epcb2"
+	},
+	"boardNames": {
+		"disc": "Disc 25",
+		"bracket": "Bracket 40x30",
+		"sensor": "Sensor 30x20"
+	}
+}

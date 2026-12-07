@@ -1,0 +1,182 @@
+{
+	"version": 1,
+	"config": {
+		"name": "V-scored 3 x 2 array",
+		"spacing": 0,
+		"frame": {
+			"type": "tb",
+			"width": 5,
+			"radius": 1,
+			"fill": false,
+			"cutWidth": 2,
+			"cuts": "none",
+			"cutType": "mousebites",
+			"cutSpacing": 0,
+			"minWidth": 70,
+			"minHeight": 70
+		},
+		"tabs": {
+			"auto": true,
+			"width": 5,
+			"spacing": 40,
+			"minPerSide": 1,
+			"maxPerSide": 6,
+			"maxLength": 12,
+			"overlap": 0.5,
+			"cornerClearance": 2,
+			"maxEdgeSlope": 0.35,
+			"avoidCopper": true,
+			"direction": "axis"
+		},
+		"mousebites": {
+			"enabled": false,
+			"drill": 0.6,
+			"pitch": 0.95,
+			"offset": 0.25,
+			"prolong": 0.5
+		},
+		"fiducials": {
+			"enabled": true,
+			"diameter": 1,
+			"opening": 2,
+			"edgeOffset": 3.85,
+			"endOffset": 10,
+			"sides": "auto",
+			"count": 4,
+			"asymOffset": 5
+		},
+		"tooling": {
+			"enabled": true,
+			"diameter": 2,
+			"edgeOffset": 2.5,
+			"endOffset": 5
+		},
+		"label": {
+			"enabled": true,
+			"text": ""
+		},
+		"vcut": {
+			"layer": 13,
+			"copperClearance": 0.4
+		},
+		"tabCopperClearance": 0.3,
+		"millRadius": 1,
+		"rename": {
+			"nets": "instance",
+			"designators": "dup-suffix"
+		},
+		"fab": {
+			"name": "JLCPCB",
+			"minPanel": [
+				0,
+				0
+			],
+			"maxPanel": [
+				0,
+				0
+			],
+			"minVcutPanel": [
+				70,
+				70
+			],
+			"maxVcutPanel": [
+				475,
+				475
+			],
+			"minSpacing": 1.6,
+			"minVcutSpacing": 2,
+			"minTabWidth": 5,
+			"minHoleGap": 0.3
+		}
+	},
+	"instances": [
+		{
+			"uid": "0009nlfc",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 15.000000479999999,
+			"y": 10.00000032,
+			"sides": {
+				"top": "vcut",
+				"bottom": "vcut",
+				"left": "vcut",
+				"right": "vcut"
+			}
+		},
+		{
+			"uid": "3h80bm1p",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 45.00000144,
+			"y": 10.00000032,
+			"sides": {
+				"top": "vcut",
+				"bottom": "vcut",
+				"left": "vcut",
+				"right": "vcut"
+			}
+		},
+		{
+			"uid": "xi2v1j9g",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 75.0000024,
+			"y": 10.00000032,
+			"sides": {
+				"top": "vcut",
+				"bottom": "vcut",
+				"left": "vcut",
+				"right": "vcut"
+			}
+		},
+		{
+			"uid": "vmavbk08",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 15.000000479999999,
+			"y": 30.00000096,
+			"sides": {
+				"top": "vcut",
+				"bottom": "vcut",
+				"left": "vcut",
+				"right": "vcut"
+			}
+		},
+		{
+			"uid": "wwstkzsw",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 45.00000144,
+			"y": 30.00000096,
+			"sides": {
+				"top": "vcut",
+				"bottom": "vcut",
+				"left": "vcut",
+				"right": "vcut"
+			}
+		},
+		{
+			"uid": "xbri6l5z",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 75.0000024,
+			"y": 30.00000096,
+			"sides": {
+				"top": "vcut",
+				"bottom": "vcut",
+				"left": "vcut",
+				"right": "vcut"
+			}
+		}
+	],
+	"manualTabs": [],
+	"vcuts": [],
+	"guides": [],
+	"railCuts": [],
+	"boardFiles": {
+		"sensor": "boards/sensor-30x20.epcb2"
+	},
+	"boardNames": {
+		"sensor": "Sensor 30x20"
+	}
+}

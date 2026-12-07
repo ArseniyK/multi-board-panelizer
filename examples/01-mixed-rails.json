@@ -1,0 +1,145 @@
+{
+	"version": 1,
+	"config": {
+		"name": "Mixed boards on rails",
+		"spacing": 2,
+		"frame": {
+			"type": "tb",
+			"width": 5,
+			"radius": 1,
+			"fill": false,
+			"cutWidth": 2,
+			"cuts": "none",
+			"cutType": "mousebites",
+			"cutSpacing": 0,
+			"minWidth": 70,
+			"minHeight": 70
+		},
+		"tabs": {
+			"auto": true,
+			"width": 5,
+			"spacing": 40,
+			"minPerSide": 1,
+			"maxPerSide": 6,
+			"maxLength": 12,
+			"overlap": 0.5,
+			"cornerClearance": 2,
+			"maxEdgeSlope": 0.35,
+			"avoidCopper": true,
+			"direction": "axis"
+		},
+		"mousebites": {
+			"enabled": true,
+			"drill": 0.6,
+			"pitch": 0.95,
+			"offset": 0.25,
+			"prolong": 0.5
+		},
+		"fiducials": {
+			"enabled": true,
+			"diameter": 1,
+			"opening": 2,
+			"edgeOffset": 3.85,
+			"endOffset": 10,
+			"sides": "auto",
+			"count": 4,
+			"asymOffset": 5
+		},
+		"tooling": {
+			"enabled": true,
+			"diameter": 2,
+			"edgeOffset": 2.5,
+			"endOffset": 5
+		},
+		"label": {
+			"enabled": true,
+			"text": ""
+		},
+		"vcut": {
+			"layer": 13,
+			"copperClearance": 0.4
+		},
+		"tabCopperClearance": 0.3,
+		"millRadius": 1,
+		"rename": {
+			"nets": "instance",
+			"designators": "dup-suffix"
+		},
+		"fab": {
+			"name": "JLCPCB",
+			"minPanel": [
+				0,
+				0
+			],
+			"maxPanel": [
+				0,
+				0
+			],
+			"minVcutPanel": [
+				70,
+				70
+			],
+			"maxVcutPanel": [
+				475,
+				475
+			],
+			"minSpacing": 1.6,
+			"minVcutSpacing": 2,
+			"minTabWidth": 5,
+			"minHoleGap": 0.3
+		}
+	},
+	"instances": [
+		{
+			"uid": "0009nlfc",
+			"boardId": "sensor",
+			"rot": 90,
+			"x": 51.99999906,
+			"y": 28.99999934
+		},
+		{
+			"uid": "3h80bm1p",
+			"boardId": "sensor",
+			"rot": 0,
+			"x": 15.000000479999999,
+			"y": 56.00000013999999
+		},
+		{
+			"uid": "xi2v1j9g",
+			"boardId": "disc",
+			"rot": 0,
+			"x": 44.50000135999999,
+			"y": 58.50000021999999
+		},
+		{
+			"uid": "vmavbk08",
+			"boardId": "bracket",
+			"rot": 0,
+			"x": 19.99999937,
+			"y": 28.99999934
+		},
+		{
+			"uid": "wwstkzsw",
+			"boardId": "strip",
+			"rot": 0,
+			"x": 29.999999689999996,
+			"y": 5.99999943
+		}
+	],
+	"manualTabs": [],
+	"vcuts": [],
+	"guides": [],
+	"railCuts": [],
+	"boardFiles": {
+		"sensor": "boards/sensor-30x20.epcb2",
+		"disc": "boards/disc-25.epcb2",
+		"bracket": "boards/bracket-40x30.epcb2",
+		"strip": "boards/strip-60x12.epcb2"
+	},
+	"boardNames": {
+		"sensor": "Sensor 30x20",
+		"disc": "Disc 25",
+		"bracket": "Bracket 40x30",
+		"strip": "LED strip 60x12"
+	}
+}

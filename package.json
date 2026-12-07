@@ -2,7 +2,7 @@
 	"name": "easyeda-panelizer",
 	"type": "module",
 	"version": "0.1.3",
-	"description": "Multi-board panelization for EasyEDA Pro (KiKit-style)",
+	"description": "Multi-board PCB panelization extension for EasyEDA Pro (tabs, mousebites, V-cuts, rails, fiducials)",
 	"author": "Arseniy Krasnov <arseniy@krasnoff.org>",
 	"license": "MIT",
 	"engines": {
@@ -19,7 +19,14 @@
 		"manifest:generate": "npm install && ts-node ./build/manifest.ts generate",
 		"manifest:bump": "npm install && ts-node ./build/manifest.ts bump && npm install",
 		"test": "node --import tsx --test test/*.test.ts",
-		"cli": "tsx tools/panelize-cli.ts"
+		"cli": "tsx tools/panelize-cli.ts",
+		"examples": "tsx tools/make-examples.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@types/clipper-lib": "^6.4.0",
+		"clipper-lib": "^6.4.2",
+		"polygon-clipping": "^0.15.7"
 	},
 	"devDependencies": {
 		"@antfu/eslint-config": "^5.4.1",
@@ -44,10 +51,5 @@
 	},
 	"lint-staged": {
 		"*": "eslint --fix"
-	},
-	"dependencies": {
-		"@types/clipper-lib": "^6.4.0",
-		"clipper-lib": "^6.4.2",
-		"polygon-clipping": "^0.15.7"
 	}
 }

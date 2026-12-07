@@ -1,0 +1,140 @@
+{
+	"version": 1,
+	"config": {
+		"name": "Split pieces in a full frame with corner cuts",
+		"spacing": 2,
+		"frame": {
+			"type": "full",
+			"width": 5,
+			"radius": 1,
+			"fill": false,
+			"cutWidth": 2,
+			"cuts": "both",
+			"cutType": "mousebites",
+			"cutSpacing": 0,
+			"minWidth": 70,
+			"minHeight": 70
+		},
+		"tabs": {
+			"auto": true,
+			"width": 5,
+			"spacing": 40,
+			"minPerSide": 1,
+			"maxPerSide": 6,
+			"maxLength": 12,
+			"overlap": 0.5,
+			"cornerClearance": 2,
+			"maxEdgeSlope": 0.35,
+			"avoidCopper": true,
+			"direction": "axis"
+		},
+		"mousebites": {
+			"enabled": true,
+			"drill": 0.6,
+			"pitch": 0.95,
+			"offset": 0.25,
+			"prolong": 0.5
+		},
+		"fiducials": {
+			"enabled": true,
+			"diameter": 1,
+			"opening": 2,
+			"edgeOffset": 3.85,
+			"endOffset": 10,
+			"sides": "auto",
+			"count": 4,
+			"asymOffset": 5
+		},
+		"tooling": {
+			"enabled": true,
+			"diameter": 2,
+			"edgeOffset": 2.5,
+			"endOffset": 5
+		},
+		"label": {
+			"enabled": true,
+			"text": ""
+		},
+		"vcut": {
+			"layer": 13,
+			"copperClearance": 0.4
+		},
+		"tabCopperClearance": 0.3,
+		"millRadius": 1,
+		"rename": {
+			"nets": "instance",
+			"designators": "dup-suffix"
+		},
+		"fab": {
+			"name": "JLCPCB",
+			"minPanel": [
+				0,
+				0
+			],
+			"maxPanel": [
+				0,
+				0
+			],
+			"minVcutPanel": [
+				70,
+				70
+			],
+			"maxVcutPanel": [
+				475,
+				475
+			],
+			"minSpacing": 1.6,
+			"minVcutSpacing": 2,
+			"minTabWidth": 5,
+			"minHoleGap": 0.3
+		}
+	},
+	"instances": [
+		{
+			"uid": "3h80bm1p",
+			"boardId": "trio",
+			"rot": 0,
+			"x": 48.99999890000001,
+			"y": 22.99999864,
+			"piece": 0,
+			"group": "0009nlfc"
+		},
+		{
+			"uid": "xi2v1j9g",
+			"boardId": "trio",
+			"rot": 0,
+			"x": 8.999999780000001,
+			"y": 22.99999864,
+			"piece": 1,
+			"group": "0009nlfc"
+		},
+		{
+			"uid": "vmavbk08",
+			"boardId": "trio",
+			"rot": 0,
+			"x": 28.999999340000002,
+			"y": 22.99999864,
+			"piece": 2,
+			"group": "0009nlfc"
+		},
+		{
+			"uid": "wwstkzsw",
+			"boardId": "strip",
+			"rot": 0,
+			"x": 29.999999689999996,
+			"y": 5.99999943
+		}
+	],
+	"manualTabs": [],
+	"vcuts": [],
+	"guides": [],
+	"railCuts": [],
+	"boardFiles": {
+		"trio": "boards/trio-keys.epcb2",
+		"strip": "boards/strip-60x12.epcb2"
+	},
+	"boardNames": {
+		"trio": "Keys",
+		"strip": "LED strip 60x12"
+	}
+}
