@@ -19,7 +19,7 @@ export async function openPanelizer(): Promise<void> {
 
 export function about(): void {
 	eda.sys_Dialog.showInformationMessage(
-		`Panelizer v${extensionConfig.version}\n\nMulti-board panelization with tabs, mousebites, V-cuts, rails, fiducials and tooling holes. Builds a native PCB document in this project.`,
+		`Panelizer v${extensionConfig.version}\n\nMulti-board panelization with tabs, mousebites, V-cuts, rails, fiducials and tooling holes. Builds a native PCB document in this project.\n\nSource and bug reports: ${extensionConfig.homepage}`,
 		'About Panelizer',
 	);
 }

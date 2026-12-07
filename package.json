@@ -5,6 +5,14 @@
 	"description": "Multi-board PCB panelization extension for EasyEDA Pro (tabs, mousebites, V-cuts, rails, fiducials)",
 	"author": "Arseniy Krasnov <arseniy@krasnoff.org>",
 	"license": "MIT",
+	"homepage": "https://github.com/ArseniyK/multi-board-panelizer#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ArseniyK/multi-board-panelizer.git"
+	},
+	"bugs": {
+		"url": "https://github.com/ArseniyK/multi-board-panelizer/issues"
+	},
 	"engines": {
 		"node": ">=20.17.0"
 	},

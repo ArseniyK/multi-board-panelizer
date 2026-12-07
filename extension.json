@@ -10,8 +10,8 @@
 	},
 	"license": "MIT",
 	"repository": {
-		"type": "extension-store",
-		"url": ""
+		"type": "git",
+		"url": "https://github.com/ArseniyK/multi-board-panelizer"
 	},
 	"categories": [
 		"PCB"
@@ -31,8 +31,8 @@
 		"logo": "./images/logo.png",
 		"banner": "./images/banner.jpg"
 	},
-	"homepage": "",
-	"bugs": "",
+	"homepage": "https://github.com/ArseniyK/multi-board-panelizer",
+	"bugs": "https://github.com/ArseniyK/multi-board-panelizer/issues",
 	"activationEvents": {},
 	"entry": "./dist/index",
 	"dependentExtensions": {},

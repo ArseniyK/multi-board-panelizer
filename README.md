@@ -38,7 +38,8 @@ a visual editor.
 **From the Extensions Marketplace**: search for *Panelizer* on
 [jlcext.com](https://jlcext.com) and install it.
 
-**From a file**: in EasyEDA Pro open **Advanced → Extension Manager** (older versions:
+**From a file**: download the `.eext` from the
+[Releases](https://github.com/ArseniyK/multi-board-panelizer/releases) page, then in EasyEDA Pro open **Advanced → Extension Manager** (older versions:
 **Settings → Extensions → Extension Manager…**), click **Import Extension** and pick
 `multi-board-panelizer_vX.Y.Z.eext`. Updating: import the new file the same way.
 
@@ -192,9 +193,11 @@ The [examples](examples/) folder has generic boards and panel layouts, rendered 
 
 Always run DRC and check the Gerber preview before you order.
 
+Found a bug or have an idea? [Open an issue](https://github.com/ArseniyK/multi-board-panelizer/issues).
+
 ## Development
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Source: <https://github.com/ArseniyK/multi-board-panelizer>. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for building and testing.
 
 ## License
 
