@@ -1,16 +1,16 @@
+import type { Board } from './board';
+import type { Instance, PanelLayout, Side, SideMode } from './config';
+import type { BBox, MultiPolygon, Polygon, Pt, Xform } from './geom';
 /**
  * Panel geometry: places boards, builds frame, tabs, mousebites, fiducials,
  * tooling holes and V-cuts, merges everything into one substrate and validates it.
  * Pure geometry, no EasyEDA API calls: used by both the GUI preview and the builder.
  */
 import polygonClipping from 'polygon-clipping';
-import type { Board } from './board';
 import { instRegion, instXform } from './board';
 import { instanceCopper } from './checks';
+import { bboxOverlap, distPointSeg, distToBoundary, emptyBBox, mm, mpBBox, pointInMP, rayHit, rectPoly, roundedRectPoly, toMm, transformMP } from './geom';
 import { clip, offsetMP, offsetTree } from './offset';
-import type { Instance, PanelLayout, Side, SideMode } from './config';
-import type { BBox, MultiPolygon, Polygon, Pt } from './geom';
-import { bboxOverlap, distPointSeg, distToBoundary, emptyBBox, mm, mpBBox, pointInMP, rayHit, rectPoly, roundedRectPoly, toMm, transformMP, Xform } from './geom';
 
 export interface PlacedBoard {
 	index: number;
@@ -742,6 +742,8 @@ export function computePanel(layout: PanelLayout, boards: Map<string, Board>): P
 	const cutDrill = mm(cfg.mousebites.drill);
 	const cutPitch = mm(cfg.mousebites.pitch);
 	const holeGap = mm(cfg.fab.minHoleGap ?? 0.3);
+	/** Set while a rail cut row is emitted, so its segments can be dragged in the editor. */
+	let cutSrc: { axis: 'v' | 'h'; pos: number; uid?: string; auto?: boolean } | undefined;
 	const row = (a: Pt, b: Pt) => {
 		const full = Math.hypot(b.x - a.x, b.y - a.y);
 		// keep the end holes a fab gap inside the outline (rail edges / routing channel):
@@ -763,7 +765,6 @@ export function computePanel(layout: PanelLayout, boards: Map<string, Board>): P
 		if (cutSrc)
 			geo.railCutSegs.push({ a, b, ...cutSrc });
 	};
-	let cutSrc: { axis: 'v' | 'h'; pos: number; uid?: string; auto?: boolean } | undefined;
 	const cutXs: Array<number> = [];
 	const cutYs: Array<number> = [];
 	if (fc !== 'none') {

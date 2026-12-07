@@ -1,10 +1,10 @@
 /** Canvas renderer + camera for the panel editor. Units: panel mm, y up. */
 import type { Board } from '../core/board';
-import { instRegion, instXform } from '../core/board';
 import type { Instance, PanelLayout } from '../core/config';
-import type { MultiPolygon } from '../core/geom';
-import { mm, mpBBox, toMm, transformMP, Xform } from '../core/geom';
+import type { MultiPolygon, Xform } from '../core/geom';
 import type { PanelGeometry } from '../core/panel';
+import { instRegion, instXform } from '../core/board';
+import { mm, mpBBox, toMm, transformMP } from '../core/geom';
 
 export interface Camera { scale: number; ox: number; oy: number } // screen = (x*scale+ox, -y*scale+oy)
 

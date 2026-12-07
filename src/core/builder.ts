@@ -9,12 +9,12 @@
  */
 import type { PanelLayout } from './config';
 import type { MultiPolygon, Pt, Ring } from './geom';
-import { flattenFlatPath, isMultiPath, mm, normAngle, round4, transformAnyPath, Xform } from './geom';
-import { clip, offsetTree } from './offset';
 import type { PanelGeometry, PlacedBoard } from './panel';
 import type { Doc, Rec } from './source';
-import { hashId, liveRecs, serializeRecs } from './source';
 import { assignPieces, LAYER_MULTI, LAYER_OUTLINE, LAYER_TOP_SILK } from './board';
+import { flattenFlatPath, isMultiPath, mm, normAngle, round4, transformAnyPath, Xform } from './geom';
+import { clip, offsetTree } from './offset';
+import { hashId, liveRecs, serializeRecs } from './source';
 
 /** PCB-doc records that describe the board/document rather than primitives. */
 const DOC_LEVEL = new Set([

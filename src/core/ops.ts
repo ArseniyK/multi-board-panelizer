@@ -1,10 +1,10 @@
 /** Layout operations used by the GUI: add, grid array, auto-pack, V-cut suggestion. */
 import type { Board } from './board';
-import { assignPieces, instPivot, instRegion, instXform, pieceAt } from './board';
 import type { Instance, ManualTab, PanelLayout, Side } from './config';
-import { mpBBox, mm, pointInMP, distToBoundary, toMm, transformMP, Xform } from './geom';
-import { pack } from './pack';
 import type { PanelGeometry, Tab } from './panel';
+import { assignPieces, instPivot, instRegion, instXform, pieceAt } from './board';
+import { distToBoundary, mm, mpBBox, pointInMP, toMm, transformMP, Xform } from './geom';
+import { pack } from './pack';
 import { distanceToSegments, nearestSideNormal } from './panel';
 
 export function uid(): string {
@@ -162,8 +162,6 @@ export function suggestVcuts(layout: PanelLayout, boards: Map<string, Board>): n
 // ---------------------------------------------------------------------------
 // tab editing
 // ---------------------------------------------------------------------------
-
-
 
 /** Board-local manual tab from a tab in panel coordinates (mil). */
 function manualFromTab(t: Tab, inst: Instance, b: Board, uidStr = uid()): ManualTab {

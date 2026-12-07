@@ -1,10 +1,10 @@
+import type { BBox, FlatPath, MultiPolygon, Pt } from './geom';
+import type { Doc, Rec } from './source';
 /**
  * Board loading: parses a PCB source and extracts its outline region.
  */
 import polygonClipping from 'polygon-clipping';
-import type { BBox, FlatPath, MultiPolygon, Pt } from './geom';
 import { flattenFlatPath, isMultiPath, mm, mpBBox, ringArea, simplifyRing, toRing, Xform } from './geom';
-import type { Doc, Rec } from './source';
 import { findPcbDoc, liveRecs, parseSource } from './source';
 
 export const LAYER_OUTLINE = 11;
@@ -324,8 +324,9 @@ export function assignPieces(board: Board): PieceAssignment {
 	}
 	for (const r of second) {
 		let owner: string | undefined;
-		if (r.h.type === 'ATTR')
+		if (r.h.type === 'ATTR') {
 			owner = r.b.parentId;
+		}
 		else if (typeof r.h.id === 'string' && r.h.id.startsWith('[')) {
 			try {
 				owner = JSON.parse(r.h.id)[1];

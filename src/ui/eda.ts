@@ -4,7 +4,6 @@
  * Everything that talks to EasyEDA lives here so the rest of the UI stays testable.
  */
 
-/* eslint-disable ts/no-explicit-any */
 function api(): any {
 	const g = globalThis as any;
 	if (g.eda)
@@ -87,12 +86,8 @@ export async function readPcbSource(uuid: string): Promise<string> {
 	}
 }
 
-/**
- * Create (or overwrite) a PCB called `name` and write `makeSource(docUuid)` into it.
- * Returns the PCB uuid.
- */
-/** Result of the copper pour rebuild of the last build: number of filled pours, or why not. */
-export let lastPourRebuild: { filled: number } | { error: string } | undefined;
+/** Details of the last build: copper pour rebuild result (number of filled pours, or why not). */
+export const buildInfo: { lastPourRebuild?: { filled: number } | { error: string } } = {};
 
 async function rebuildPours(eda: any): Promise<{ filled: number } | { error: string }> {
 	const P = eda.pcb_PrimitivePour;
@@ -108,6 +103,10 @@ async function rebuildPours(eda: any): Promise<{ filled: number } | { error: str
 	}
 }
 
+/**
+ * Create (or overwrite) a PCB called `name` and write `makeSource(docUuid)` into it.
+ * Returns the PCB uuid.
+ */
 export async function writePanelPcb(name: string, makeSource: (docUuid: string) => string, overwrite: boolean): Promise<string> {
 	const eda = api();
 	const existing = (await listPcbs()).find(p => p.name === name);
@@ -137,7 +136,7 @@ export async function writePanelPcb(name: string, makeSource: (docUuid: string) 
 	// Copper pour fills copied from the boards are only a cache: EasyEDA re-derives
 	// them on redraw (e.g. toggling layers). Rebuild them against the panel now so
 	// what is saved is what EasyEDA computes.
-	lastPourRebuild = await rebuildPours(eda);
+	buildInfo.lastPourRebuild = await rebuildPours(eda);
 	try {
 		await eda.pcb_Document.save();
 	}

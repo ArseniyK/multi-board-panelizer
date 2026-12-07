@@ -11,8 +11,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { loadBoard } from '../src/core/board';
 import { buildPanelSource } from '../src/core/builder';
-import { normalizeLayout } from '../src/core/config';
 import { checkCopperClearance } from '../src/core/checks';
+import { normalizeLayout } from '../src/core/config';
 import { computePanel } from '../src/core/panel';
 import { panelToSvg } from '../src/core/svg';
 

@@ -1,7 +1,7 @@
+import type { MultiPolygon, Ring } from './geom';
 /** Polygon offsetting (buffer) via Clipper. Coordinates in mil. */
 import ClipperLib from 'clipper-lib';
 import polygonClipping from 'polygon-clipping';
-import type { MultiPolygon, Ring } from './geom';
 
 const SCALE = 100; // 0.01 mil resolution
 

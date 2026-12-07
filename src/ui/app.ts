@@ -3,19 +3,19 @@
  */
 import type { Board } from '../core/board';
 import type { Instance, PanelLayout, Side, SideMode } from '../core/config';
+import type { BBox, MultiPolygon } from '../core/geom';
 import type { PanelGeometry } from '../core/panel';
 import type { PcbInfo } from './eda';
+import type { Overlay } from './view';
 import { instRegion, instXform, loadBoard } from '../core/board';
 import { buildPanelSource } from '../core/builder';
 import { checkCopperClearance } from '../core/checks';
 import { emptyLayout, normalizeLayout } from '../core/config';
-import type { MultiPolygon } from '../core/geom';
 import { mm, mpBBox, nearestOnBoundary, pointInMP, rayHit, toMm, transformMP, Xform } from '../core/geom';
-import { addInstance, addTabAt, autoPack, deleteRailCut, deleteTab, hitRailCut, moveRailCut, detachTabs, duplicateTab, ensureManual, gridArray, hitTab, instanceBBox, layoutBBox, mergePieces, moveTab, resetTabs, rotatedSize, setTabAngle, splitInstance, suggestVcuts, uid } from '../core/ops';
+import { addInstance, addTabAt, autoPack, deleteRailCut, deleteTab, detachTabs, duplicateTab, ensureManual, gridArray, hitRailCut, hitTab, instanceBBox, layoutBBox, mergePieces, moveRailCut, moveTab, resetTabs, setTabAngle, splitInstance, suggestVcuts, uid } from '../core/ops';
 import { computePanel, scrapIntervalAt } from '../core/panel';
 import * as edaApi from './eda';
 import { PanelView, RULER } from './view';
-import type { Overlay } from './view';
 
 // ---------------------------------------------------------------------------
 // state
@@ -39,17 +39,17 @@ const S = {
 	copperChecked: false,
 };
 
-const boardsMap = (): Map<string, Board> => {
+function boardsMap(): Map<string, Board> {
 	const m = new Map<string, Board>();
 	for (const [id, s] of S.slots) {
 		if (s.board)
 			m.set(id, s.board);
 	}
 	return m;
-};
+}
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector(sel) as T;
-const h = (tag: string, attrs: Record<string, any> = {}, ...kids: Array<Node | string | undefined | false>): HTMLElement => {
+function h(tag: string, attrs: Record<string, any> = {}, ...kids: Array<Node | string | undefined | false>): HTMLElement {
 	const el = document.createElement(tag);
 	for (const [k, v] of Object.entries(attrs)) {
 		if (k.startsWith('on'))
@@ -66,7 +66,7 @@ const h = (tag: string, attrs: Record<string, any> = {}, ...kids: Array<Node | s
 			el.append(c);
 	}
 	return el;
-};
+}
 
 let view: PanelView;
 
@@ -76,6 +76,8 @@ let view: PanelView;
 function snapshot(): string {
 	return JSON.stringify(S.layout);
 }
+
+let lastSnap = '';
 
 function commit(): void {
 	if (S.ov.selTab !== undefined && !S.selTabUid)
@@ -87,7 +89,6 @@ function commit(): void {
 	lastSnap = snapshot();
 	changed();
 }
-let lastSnap = '';
 
 function undo(): void {
 	const s = S.undo.pop();
@@ -326,24 +327,18 @@ function renderLibrary(): void {
 		const b = s.board;
 		const size = b && b.region.length ? `${toMm(b.bbox.maxX - b.bbox.minX).toFixed(1)} × ${toMm(b.bbox.maxY - b.bbox.minY).toFixed(1)} mm` : '';
 		const meta = s.loading ? 'loading…' : s.error ? `⚠ ${s.error}` : b ? `${size} · ${b.componentCount} parts${b.region.length > 1 ? ` · ${b.region.length} pieces` : ''} · ${b.copperLayers.length}L` : 'not loaded';
-		box.append(h('div', { class: `lib-item${used ? ' used' : ''}${s.error ? ' bad' : ''}` },
-			h('div', { class: 'lib-main' },
-				h('div', { class: 'lib-name', title: s.info.name }, s.info.name),
-				h('div', { class: 'lib-meta' }, meta)),
-			used ? h('span', { class: 'badge' }, `×${used}`) : undefined,
-			h('button', { class: 'icon', title: 'Reload source from EasyEDA', onclick: async () => {
-				await ensureLoaded(id, true);
-				changed();
-			} }, '⟳'),
-			h('button', { class: 'icon primary', title: 'Add to panel', disabled: s.loading, onclick: async () => {
-				const bd = await ensureLoaded(id);
-				if (!bd?.region.length)
-					return;
-				const inst = addInstance(S.layout, boardsMap(), id);
-				S.ov.selection = new Set([inst.uid]);
-				commit();
-				refit();
-			} }, '+')));
+		box.append(h('div', { class: `lib-item${used ? ' used' : ''}${s.error ? ' bad' : ''}` }, h('div', { class: 'lib-main' }, h('div', { class: 'lib-name', title: s.info.name }, s.info.name), h('div', { class: 'lib-meta' }, meta)), used ? h('span', { class: 'badge' }, `×${used}`) : undefined, h('button', { class: 'icon', title: 'Reload source from EasyEDA', onclick: async () => {
+			await ensureLoaded(id, true);
+			changed();
+		} }, '⟳'), h('button', { class: 'icon primary', title: 'Add to panel', disabled: s.loading, onclick: async () => {
+			const bd = await ensureLoaded(id);
+			if (!bd?.region.length)
+				return;
+			const inst = addInstance(S.layout, boardsMap(), id);
+			S.ov.selection = new Set([inst.uid]);
+			commit();
+			refit();
+		} }, '+')));
 	}
 }
 
@@ -386,11 +381,11 @@ function renderIssueBadge(): void {
 	b.className = `badge ${errs ? 'err' : n ? 'warn' : ''}`;
 }
 
-type Field =
-	| { k: string; label: string; type: 'num'; step?: number; min?: number; unit?: string }
-	| { k: string; label: string; type: 'bool' }
-	| { k: string; label: string; type: 'text' }
-	| { k: string; label: string; type: 'select'; options: Array<[string | number, string]> };
+type Field
+	= | { k: string; label: string; type: 'num'; step?: number; min?: number; unit?: string }
+		| { k: string; label: string; type: 'bool' }
+		| { k: string; label: string; type: 'text' }
+		| { k: string; label: string; type: 'select'; options: Array<[string | number, string]> };
 
 const PANEL_FIELDS: Array<[string, Array<Field>]> = [
 	['Panel', [
@@ -549,35 +544,32 @@ function renderInspector(): void {
 		const nPieces = slot?.board?.region.length ?? 0;
 		body.append(h('h4', {}, `P${S.layout.instances.indexOf(inst) + 1} · ${slot?.info.name ?? inst.boardId}${inst.piece !== undefined ? ` · piece ${inst.piece + 1} of ${nPieces}` : ''}`));
 		if (inst.piece === undefined && nPieces > 1) {
-			body.append(h('div', { class: 'row' }, h('span', { class: 'hint' }, `This board has ${nPieces} separate pieces.`),
-				h('button', { title: 'Turn every outline piece into its own item you can move and rotate separately', onclick: () => {
-					const r = splitInstance(S.layout, boardsMap(), inst.uid);
-					if (!r)
-						return;
+			body.append(h('div', { class: 'row' }, h('span', { class: 'hint' }, `This board has ${nPieces} separate pieces.`), h('button', { title: 'Turn every outline piece into its own item you can move and rotate separately', onclick: () => {
+				const r = splitInstance(S.layout, boardsMap(), inst.uid);
+				if (!r)
+					return;
 					// nothing selected: the next click picks a single piece
-					S.ov.selection.clear();
-					commit();
-					edaApi.toast(r.spanning
-						? `Split into ${r.pieces.length} pieces. ${r.spanning} item(s) (tracks, pours…) span several pieces and go with the piece holding most of them; check them before moving pieces apart.`
-						: `Split into ${r.pieces.length} pieces. Drag them anywhere; "Merge pieces back" restores the board.`, r.spanning ? 'warn' : 'success');
-				} }, 'Split into pieces')));
+				S.ov.selection.clear();
+				commit();
+				edaApi.toast(r.spanning
+					? `Split into ${r.pieces.length} pieces. ${r.spanning} item(s) (tracks, pours…) span several pieces and go with the piece holding most of them; check them before moving pieces apart.`
+					: `Split into ${r.pieces.length} pieces. Drag them anywhere; "Merge pieces back" restores the board.`, r.spanning ? 'warn' : 'success');
+			} }, 'Split into pieces')));
 		}
 		if (inst.piece !== undefined && inst.group) {
 			const group = inst.group;
-			body.append(h('div', { class: 'btn-row' },
-				h('button', { title: 'Select every piece of this board', onclick: () => {
-					S.ov.selection = new Set(S.layout.instances.filter(i => i.group === group).map(i => i.uid));
-					renderInspector();
-					redraw();
-				} }, 'Select all pieces'),
-				h('button', { title: 'Put the pieces back into one board, as designed (relative to this piece)', onclick: () => {
-					// merge relative to the selected piece
-					const m = mergePieces(S.layout, boardsMap(), group, inst.uid);
-					if (m) {
-						S.ov.selection = new Set([m.uid]);
-						commit();
-					}
-				} }, 'Merge pieces back')));
+			body.append(h('div', { class: 'btn-row' }, h('button', { title: 'Select every piece of this board', onclick: () => {
+				S.ov.selection = new Set(S.layout.instances.filter(i => i.group === group).map(i => i.uid));
+				renderInspector();
+				redraw();
+			} }, 'Select all pieces'), h('button', { title: 'Put the pieces back into one board, as designed (relative to this piece)', onclick: () => {
+				// merge relative to the selected piece
+				const m = mergePieces(S.layout, boardsMap(), group, inst.uid);
+				if (m) {
+					S.ov.selection = new Set([m.uid]);
+					commit();
+				}
+			} }, 'Merge pieces back')));
 		}
 		const numField = (k: 'x' | 'y', label: string) => fieldRow({ k, label, type: 'num', step: 0.1, unit: 'mm' }, () => +inst[k].toFixed(3), (v) => {
 			inst[k] = v;
@@ -595,14 +587,13 @@ function renderInspector(): void {
 		const pIdx = S.geo?.placed.findIndex(p => p.inst.uid === inst.uid) ?? -1;
 		const nTabs = S.geo ? S.geo.tabs.filter(t => t.board === pIdx && !t.full).length : 0;
 		body.append(h('h4', {}, 'Tabs'));
-		body.append(h('div', { class: 'row' }, h('span', {}, inst.tabs === 'manual' ? `Manual · ${nTabs} tab(s)` : `Automatic · ${nTabs} tab(s)`),
-			inst.tabs === 'manual'
-				? h('button', { title: 'Drop this board\'s manual tabs and generate them automatically again', onclick: () => {
+		body.append(h('div', { class: 'row' }, h('span', {}, inst.tabs === 'manual' ? `Manual · ${nTabs} tab(s)` : `Automatic · ${nTabs} tab(s)`), inst.tabs === 'manual'
+			? h('button', { title: 'Drop this board\'s manual tabs and generate them automatically again', onclick: () => {
 					resetTabs(S.layout, inst.uid);
 					clearTabSel();
 					commit();
 				} }, 'Reset to auto')
-				: h('button', { title: 'Freeze the current auto tabs so you can move or delete them one by one', disabled: !S.geo, onclick: () => {
+			: h('button', { title: 'Freeze the current auto tabs so you can move or delete them one by one', disabled: !S.geo, onclick: () => {
 					if (!S.geo)
 						return;
 					detachTabs(S.layout, boardsMap(), S.geo, inst.uid);
@@ -638,14 +629,12 @@ function renderInspector(): void {
 		} }, h('b', {}, i.level === 'error' ? '✖' : i.level === 'warning' ? '▲' : 'ℹ'), ' ', i.msg));
 	}
 }
-const order = (l: string) => (l === 'error' ? 0 : l === 'warning' ? 1 : 2);
+function order(l: string): number {
+	return l === 'error' ? 0 : l === 'warning' ? 1 : 2;
+}
 
 function selectionButtons(): HTMLElement {
-	return h('div', { class: 'btn-row' },
-		h('button', { onclick: () => rotateSel(90) }, '⟲ 90°'),
-		h('button', { onclick: () => rotateSel(-90) }, '⟳ 90°'),
-		h('button', { onclick: () => duplicateSel() }, 'Duplicate'),
-		h('button', { class: 'danger', onclick: () => deleteSel() }, 'Delete'));
+	return h('div', { class: 'btn-row' }, h('button', { onclick: () => rotateSel(90) }, '⟲ 90°'), h('button', { onclick: () => rotateSel(-90) }, '⟳ 90°'), h('button', { onclick: () => duplicateSel() }, 'Duplicate'), h('button', { class: 'danger', onclick: () => deleteSel() }, 'Delete'));
 }
 
 function renderRailInspector(body: HTMLElement): void {
@@ -661,8 +650,7 @@ function renderRailInspector(body: HTMLElement): void {
 	body.append(fieldRow({ k: 'pos', label: sg.axis === 'v' ? 'Position X' : 'Position Y', type: 'num', step: 0.1, unit: 'mm' }, () => +toMm(sg.pos).toFixed(3), v => railEdit(k => moveRailCut(S.layout, geo, k, v))));
 	if (!vc)
 		body.append(h('div', { class: 'row' }, h('span', {}, 'Holes'), h('span', {}, `${segs.length} row${segs.length > 1 ? 's' : ''}`)));
-	body.append(h('div', { class: 'btn-row' },
-		h('button', { class: 'danger', onclick: () => railEdit(k => deleteRailCut(S.layout, geo, k)) }, 'Delete cut')));
+	body.append(h('div', { class: 'btn-row' }, h('button', { class: 'danger', onclick: () => railEdit(k => deleteRailCut(S.layout, geo, k)) }, 'Delete cut')));
 }
 
 function renderTabInspector(body: HTMLElement, k: number): void {
@@ -686,10 +674,12 @@ function renderTabInspector(body: HTMLElement, k: number): void {
 			f(m);
 		return m;
 	}, what);
-	const linkNames = t.links.map(l => (l < 0 ? 'frame' : (() => {
-		const pc = geo.pieces[l];
-		return pc ? geo.placed[pc.board].tag : '?';
-	})()));
+	const linkNames = t.links.map(l => (l < 0
+		? 'frame'
+		: (() => {
+				const pc = geo.pieces[l];
+				return pc ? geo.placed[pc.board].tag : '?';
+			})()));
 	body.append(h('div', { class: 'row' }, h('span', {}, 'Connects to'), h('span', {}, linkNames.join(', ') || '—')));
 
 	// position & size
@@ -739,37 +729,35 @@ function renderTabInspector(body: HTMLElement, k: number): void {
 		body.append(num('drill', 'Drill', 0.05), num('pitch', 'Pitch', 0.05), num('offset', 'Offset into board', 0.05), num('prolong', 'Prolong past tab', 0.1));
 	}
 
-	body.append(h('div', { class: 'btn-row' },
-		h('button', { title: 'Copy this tab further along the same edge', onclick: () => {
-			const before = snapshot();
-			const cands = duplicateTab(S.layout, boardsMap(), geo, k);
-			if (!cands)
-				return;
-			const ok = cands.some(c => tryTabEdit(() => {
-				// the original may have been frozen from an auto tab: make sure the board is manual
-				ensureManual(S.layout, boardsMap(), geo, k);
-				S.layout.manualTabs.push(c);
-				return c;
-			}, 'duplicate the tab', true));
-			if (!ok) {
-				S.layout = normalizeLayout(JSON.parse(before));
-				edaApi.toast('No room for another tab next to this one on this edge', 'warn');
-			}
-		} }, 'Duplicate'),
-		h('button', { class: 'danger', onclick: () => deleteSelectedTab() }, 'Delete'),
-		p && p.inst.tabs === 'manual'
-			? h('button', { onclick: () => {
+	body.append(h('div', { class: 'btn-row' }, h('button', { title: 'Copy this tab further along the same edge', onclick: () => {
+		const before = snapshot();
+		const cands = duplicateTab(S.layout, boardsMap(), geo, k);
+		if (!cands)
+			return;
+		const ok = cands.some(c => tryTabEdit(() => {
+			// the original may have been frozen from an auto tab: make sure the board is manual
+			ensureManual(S.layout, boardsMap(), geo, k);
+			S.layout.manualTabs.push(c);
+			return c;
+		}, 'duplicate the tab', true));
+		if (!ok) {
+			S.layout = normalizeLayout(JSON.parse(before));
+			edaApi.toast('No room for another tab next to this one on this edge', 'warn');
+		}
+	} }, 'Duplicate'), h('button', { class: 'danger', onclick: () => deleteSelectedTab() }, 'Delete'), p && p.inst.tabs === 'manual'
+		? h('button', { onclick: () => {
 				resetTabs(S.layout, p.inst.uid);
 				clearTabSel();
 				commit();
 			} }, 'Reset board to auto')
-			: undefined,
-		p ? h('button', { onclick: () => {
-			clearTabSel();
-			S.ov.selection = new Set([p.inst.uid]);
-			renderInspector();
-			redraw();
-		} }, 'Select board') : undefined));
+		: undefined, p
+		? h('button', { onclick: () => {
+				clearTabSel();
+				S.ov.selection = new Set([p.inst.uid]);
+				renderInspector();
+				redraw();
+			} }, 'Select board')
+		: undefined));
 	body.append(h('p', { class: 'hint' }, 'Drag the tab along the edge or nudge it with the arrow keys (Shift = 0.1 mm). Del removes it.'));
 }
 
@@ -1180,8 +1168,18 @@ function buildTabSnap(k: number): TabSnapCache | undefined {
 		else others.push(oc); // align with tabs elsewhere (not on this same edge: that would overlap)
 	});
 	return {
-		k, n, tv, c0, region: piece.region, halfW: toMm(t.width) / 2, uMin, uMax, uc: (uMin + uMax) / 2,
-		others, sameEdge, poly: t.poly[0].map(([x, y]) => [toMm(x), toMm(y)] as [number, number]),
+		k,
+		n,
+		tv,
+		c0,
+		region: piece.region,
+		halfW: toMm(t.width) / 2,
+		uMin,
+		uMax,
+		uc: (uMin + uMax) / 2,
+		others,
+		sameEdge,
+		poly: t.poly[0].map(([x, y]) => [toMm(x), toMm(y)] as [number, number]),
 		vFar: Math.max(...t.poly[0].map(([x, y]) => (toMm(x) - c0.x) * n.x + (toMm(y) - c0.y) * n.y)) - S.layout.config.tabs.overlap,
 	};
 }
@@ -1521,8 +1519,10 @@ function setupCanvas(canvas: HTMLCanvasElement): void {
 			const gAxis = hg ? S.layout.guides.find(g => g.uid === hg)?.axis : undefined;
 			canvas.style.cursor = hoverTab !== undefined
 				? (S.ov.tool === 'tab' ? 'not-allowed' : 'grab')
-				: gAxis ? (gAxis === 'x' ? 'col-resize' : 'row-resize')
-					: S.prefs.showRulers && (sx < RULER || sy < RULER) ? (sy < RULER ? 'row-resize' : 'col-resize')
+				: gAxis
+					? (gAxis === 'x' ? 'col-resize' : 'row-resize')
+					: S.prefs.showRulers && (sx < RULER || sy < RULER)
+						? (sy < RULER ? 'row-resize' : 'col-resize')
 						: S.ov.tool === 'select' ? 'default' : 'crosshair';
 			if (S.prefs.showRulers)
 				redraw();
@@ -1600,10 +1600,12 @@ function setupCanvas(canvas: HTMLCanvasElement): void {
 			const k = drag.rail!;
 			if (drag.moved && S.ov.railGhost && S.geo) {
 				const g = S.ov.railGhost;
-				const along = e ? (() => {
-					const w = view.toWorld(e.clientX - r.left, e.clientY - r.top);
-					return g.axis === 'v' ? w.y - drag!.wy : w.x - drag!.wx;
-				})() : 0;
+				const along = e
+					? (() => {
+							const w = view.toWorld(e.clientX - r.left, e.clientY - r.top);
+							return g.axis === 'v' ? w.y - drag!.wy : w.x - drag!.wx;
+						})()
+					: 0;
 				const sg = S.geo.railCutSegs[k];
 				const id = moveRailCut(S.layout, S.geo, k, g.pos, along);
 				if (id)
@@ -1692,27 +1694,14 @@ function renderSnapMenu(): void {
 		P[k] = v;
 		applyPrefs();
 	});
-	m.append(h('h5', {}, 'Snap while dragging'),
-		b('snapGap', 'Outline gap = board spacing'),
-		b('snapEdges', 'Board edges & centres'),
-		b('snapGuides', 'Guides'),
-		b('snapGrid', 'Grid'),
-		fieldRow({ k: 'gridStep', label: 'Grid step', type: 'select', options: [[0.1, '0.1 mm'], [0.25, '0.25 mm'], [0.5, '0.5 mm'], [1, '1 mm'], [2.5, '2.5 mm'], [5, '5 mm']] }, () => P.gridStep, (v) => {
-			P.gridStep = v;
-			applyPrefs();
-		}),
-		h('p', { class: 'hint' }, 'Hold Alt while dragging for no snapping.'),
-		h('h5', {}, 'View'),
-		b('showRulers', 'Rulers'),
-		b('showOrient', 'Orientation marks (▲ = board up, ◤ = its top-left)'),
-		h('h5', {}, `Guides (${S.layout.guides.length})`),
-		h('div', { class: 'btn-row' },
-			h('button', { onclick: () => addCenterGuides() }, 'Add panel centre lines'),
-			h('button', { class: 'danger', disabled: !S.layout.guides.length, onclick: () => {
-				S.layout.guides = [];
-				commit();
-				renderSnapMenu();
-			} }, 'Clear guides')));
+	m.append(h('h5', {}, 'Snap while dragging'), b('snapGap', 'Outline gap = board spacing'), b('snapEdges', 'Board edges & centres'), b('snapGuides', 'Guides'), b('snapGrid', 'Grid'), fieldRow({ k: 'gridStep', label: 'Grid step', type: 'select', options: [[0.1, '0.1 mm'], [0.25, '0.25 mm'], [0.5, '0.5 mm'], [1, '1 mm'], [2.5, '2.5 mm'], [5, '5 mm']] }, () => P.gridStep, (v) => {
+		P.gridStep = v;
+		applyPrefs();
+	}), h('p', { class: 'hint' }, 'Hold Alt while dragging for no snapping.'), h('h5', {}, 'View'), b('showRulers', 'Rulers'), b('showOrient', 'Orientation marks (▲ = board up, ◤ = its top-left)'), h('h5', {}, `Guides (${S.layout.guides.length})`), h('div', { class: 'btn-row' }, h('button', { onclick: () => addCenterGuides() }, 'Add panel centre lines'), h('button', { class: 'danger', disabled: !S.layout.guides.length, onclick: () => {
+		S.layout.guides = [];
+		commit();
+		renderSnapMenu();
+	} }, 'Clear guides')));
 }
 
 function addCenterGuides(): void {
@@ -1865,6 +1854,7 @@ function setupKeys(): void {
 // dialogs
 // ---------------------------------------------------------------------------
 function modal(title: string, content: HTMLElement, buttons: Array<{ label: string; primary?: boolean; danger?: boolean; onclick?: () => void | boolean | Promise<void | boolean> }>): void {
+	// eslint-disable-next-line ts/no-use-before-define -- called only after `back` exists
 	const close = () => back.remove();
 	const back = h('div', { class: 'modal-back', onclick: (e: Event) => {
 		if (e.target === back)
@@ -1886,15 +1876,10 @@ function gridDialog(): void {
 	}
 	const firstSel = selected()[0]?.boardId;
 	const st = { board: firstSel ?? loaded[0][0], rows: 2, cols: 2, rot: 0, alternate: 'none', gapX: S.layout.config.spacing, gapY: S.layout.config.spacing };
-	const form = h('div', { class: 'form' },
-		fieldRow({ k: 'board', label: 'Board', type: 'select', options: loaded.map(([id, s]) => [id, s.info.name]) }, () => st.board, (v) => { st.board = v; }),
-		fieldRow({ k: 'rows', label: 'Rows', type: 'num', step: 1, min: 1 }, () => st.rows, (v) => { st.rows = v; }),
-		fieldRow({ k: 'cols', label: 'Columns', type: 'num', step: 1, min: 1 }, () => st.cols, (v) => { st.cols = v; }),
-		fieldRow({ k: 'gapX', label: 'Gap X', type: 'num', step: 0.1, min: 0, unit: 'mm' }, () => st.gapX, (v) => { st.gapX = v; }),
-		fieldRow({ k: 'gapY', label: 'Gap Y', type: 'num', step: 0.1, min: 0, unit: 'mm' }, () => st.gapY, (v) => { st.gapY = v; }),
-		fieldRow({ k: 'rot', label: 'Rotation', type: 'select', options: [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']] }, () => st.rot, (v) => { st.rot = v; }),
-		fieldRow({ k: 'alternate', label: 'Flip 180°', type: 'select', options: [['none', 'No'], ['rows', 'Every other row'], ['cols', 'Every other column']] }, () => st.alternate, (v) => { st.alternate = v; }),
-		h('p', { class: 'hint' }, 'Gap 0 + "V-cut" sides gives a classic V-scored array.'));
+	const bind = <K extends keyof typeof st>(k: K): [() => any, (v: any) => void] => [() => st[k], (v) => {
+		st[k] = v;
+	}];
+	const form = h('div', { class: 'form' }, fieldRow({ k: 'board', label: 'Board', type: 'select', options: loaded.map(([id, s]) => [id, s.info.name]) }, ...bind('board')), fieldRow({ k: 'rows', label: 'Rows', type: 'num', step: 1, min: 1 }, ...bind('rows')), fieldRow({ k: 'cols', label: 'Columns', type: 'num', step: 1, min: 1 }, ...bind('cols')), fieldRow({ k: 'gapX', label: 'Gap X', type: 'num', step: 0.1, min: 0, unit: 'mm' }, ...bind('gapX')), fieldRow({ k: 'gapY', label: 'Gap Y', type: 'num', step: 0.1, min: 0, unit: 'mm' }, ...bind('gapY')), fieldRow({ k: 'rot', label: 'Rotation', type: 'select', options: [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']] }, ...bind('rot')), fieldRow({ k: 'alternate', label: 'Flip 180°', type: 'select', options: [['none', 'No'], ['rows', 'Every other row'], ['cols', 'Every other column']] }, ...bind('alternate')), h('p', { class: 'hint' }, 'Gap 0 + "V-cut" sides gives a classic V-scored array.'));
 	modal('Grid / array', form, [
 		{ label: 'Cancel' },
 		{ label: 'Add array', primary: true, onclick: async () => {
@@ -1913,9 +1898,10 @@ function packDialog(): void {
 	if (!S.layout.instances.length)
 		return;
 	const st = { rotate: true };
-	modal('Auto-pack', h('div', { class: 'form' },
-		fieldRow({ k: 'rotate', label: 'Allow 90° rotation', type: 'bool' }, () => st.rotate, (v) => { st.rotate = v; }),
-		h('p', { class: 'hint' }, 'Packs bounding boxes with the board spacing. Locked boards (L) stay where they are.')), [
+	const rotateRow = fieldRow({ k: 'rotate', label: 'Allow 90° rotation', type: 'bool' }, () => st.rotate, (v) => {
+		st.rotate = v;
+	});
+	modal('Auto-pack', h('div', { class: 'form' }, rotateRow, h('p', { class: 'hint' }, 'Packs bounding boxes with the board spacing. Locked boards (L) stay where they are.')), [
 		{ label: 'Cancel' },
 		{ label: 'Pack', primary: true, onclick: () => {
 			autoPack(S.layout, boardsMap(), st.rotate);
@@ -1950,11 +1936,13 @@ async function buildPanel(): Promise<void> {
 					return res.source;
 				}, true);
 				edaApi.toast(`Panel "${name}" built: ${stats.components} components${stats.unknownTypes.length ? `, check: ${stats.unknownTypes.join(', ')}` : ''}`, 'success');
-				const pr = edaApi.lastPourRebuild;
+				const pr = edaApi.buildInfo.lastPourRebuild;
 				const pours = stats.pours ?? 0;
-				const pourMsg = !pours ? '' : pr && 'filled' in pr
-					? ` Copper pours rebuilt (${pr.filled} of ${pours} filled).`
-					: ` Copper pours could not be rebuilt automatically (${pr && 'error' in pr ? pr.error : 'unknown'}): use Rebuild All Copper Pours in the PCB editor.`;
+				const pourMsg = !pours
+					? ''
+					: pr && 'filled' in pr
+						? ` Copper pours rebuilt (${pr.filled} of ${pours} filled).`
+						: ` Copper pours could not be rebuilt automatically (${pr && 'error' in pr ? pr.error : 'unknown'}): use Rebuild All Copper Pours in the PCB editor.`;
 				if (pours && pr && 'filled' in pr && pr.filled < pours)
 					edaApi.toast(`${pours - pr.filled} copper pour(s) came out empty after the rebuild: check their net is connected on the panel`, 'warn');
 				else if (pours && pr && 'error' in pr)
@@ -2162,8 +2150,6 @@ export function _injectBoards(list: Array<{ id: string; name: string; source: st
 	recompute();
 }
 
-void rotatedSize;
-
 // test hook: tab centres in canvas-page coordinates
 export function _debugTabs(): Array<{ k: number; board: number; nx: number; ny: number; sx: number; sy: number; manual: boolean }> {
 	const r = $('#canvas').getBoundingClientRect();
@@ -2185,19 +2171,10 @@ export function _debugInstances(): Array<{ uid: string; piece?: number; boardId:
 		const b = bm.get(i.boardId);
 		if (b) {
 			const reg = transformMP(instRegion(b, i), instXform(i, b));
-			const bb = mpBBox(reg);
-			outer: for (let fy = 0.5; fy < 1; fy += 0.07) {
-				for (let fx = 0.5; fx < 1; fx += 0.05) {
-					for (const [ax, ay] of [[fx, fy], [1 - fx, fy], [fx, 1 - fy], [1 - fx, 1 - fy]]) {
-						const x = bb.minX + (bb.maxX - bb.minX) * ax;
-						const y = bb.minY + (bb.maxY - bb.minY) * ay;
-						if (pointInMP(x, y, reg)) {
-							px = toMm(x);
-							py = toMm(y);
-							break outer;
-						}
-					}
-				}
+			const p = materialPoint(reg, mpBBox(reg));
+			if (p) {
+				px = toMm(p.x);
+				py = toMm(p.y);
 			}
 		}
 		const [sx, sy] = view.toScreen(px, py);
@@ -2212,4 +2189,19 @@ export function _debugRailCuts(): Array<{ k: number; uid?: string; auto?: boolea
 		const [sx, sy] = view.toScreen(toMm((s.a.x + s.b.x) / 2), toMm((s.a.y + s.b.y) / 2));
 		return { k, uid: s.uid, auto: s.auto, axis: s.axis, pos: +toMm(s.pos).toFixed(3), sx: sx + r.left, sy: sy + r.top };
 	});
+}
+
+/** A point on the board material near the bbox centre (the centre itself may be a hole). */
+function materialPoint(reg: MultiPolygon, bb: BBox): { x: number; y: number } | undefined {
+	for (let fy = 0.5; fy < 1; fy += 0.07) {
+		for (let fx = 0.5; fx < 1; fx += 0.05) {
+			for (const [ax, ay] of [[fx, fy], [1 - fx, fy], [fx, 1 - fy], [1 - fx, 1 - fy]]) {
+				const x = bb.minX + (bb.maxX - bb.minX) * ax;
+				const y = bb.minY + (bb.maxY - bb.minY) * ay;
+				if (pointInMP(x, y, reg))
+					return { x, y };
+			}
+		}
+	}
+	return undefined;
 }

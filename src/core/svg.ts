@@ -1,7 +1,7 @@
 /** SVG rendering of a panel (used by the CLI / tests; the GUI draws on a canvas). */
 import type { MultiPolygon } from './geom';
-import { toMm } from './geom';
 import type { PanelGeometry } from './panel';
+import { toMm } from './geom';
 
 function mpPath(mp: MultiPolygon, fy: (y: number) => number): string {
 	let d = '';

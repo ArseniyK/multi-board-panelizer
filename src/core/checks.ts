@@ -3,11 +3,11 @@
  * Run on demand (Validate / Build): heavier than the live geometry pass.
  */
 import type { Board } from './board';
-import { instRegion, LAYER_BOTTOM, LAYER_TOP } from './board';
 import type { PanelLayout } from './config';
 import type { Pt } from './geom';
-import { distPointSeg, mm, mpBBox, toMm, Xform } from './geom';
 import type { Issue, PanelGeometry } from './panel';
+import { instRegion, LAYER_BOTTOM, LAYER_TOP } from './board';
+import { distPointSeg, mm, mpBBox, toMm, Xform } from './geom';
 import { liveRecs } from './source';
 
 /** Copper as round blobs / capsules in board-local coordinates. */

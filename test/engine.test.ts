@@ -4,16 +4,24 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { loadBoard } from '../src/core/board';
 import { buildPanelSource } from '../src/core/builder';
-import { emptyLayout, normalizeLayout } from '../src/core/config';
-import { arcPoints, flattenFlatPath, mm, pointInMP, transformFlatPath, Xform } from '../src/core/geom';
 import { checkCopperClearance } from '../src/core/checks';
-import { distToBoundary } from '../src/core/geom';
-import { computePanel } from '../src/core/panel';
+import { emptyLayout, normalizeLayout } from '../src/core/config';
+import { arcPoints, distToBoundary, flattenFlatPath, mm, pointInMP, transformFlatPath, Xform } from '../src/core/geom';
 import { deleteRailCut, hitRailCut, moveRailCut, moveTab, splitInstance as splitInst } from '../src/core/ops';
+import { computePanel } from '../src/core/panel';
 import { findPcbDoc, liveRecs, parseRecords, parseSource, serializeRecs } from '../src/core/source';
 
 const FIX = path.join(import.meta.dirname, 'fixtures');
 const read = (f: string) => fs.readFileSync(path.join(FIX, f), 'utf8');
+
+/**
+ * Tests on a real design (RGB Shades glasses: LEDs, Controller, arms). The
+ * board files are not part of the public repository; these tests are skipped
+ * when test/fixtures/RGB_Shades_*.epcb2 are missing. The generic examples in
+ * examples.test.ts cover the same features with synthetic boards.
+ */
+const HAS_RGB = fs.existsSync(path.join(FIX, 'RGB_Shades_Controller.epcb2'));
+const rgbTest = (name: string, fn: () => void | Promise<void>) => test(name, { skip: HAS_RGB ? false : 'private RGB Shades fixtures not present' }, fn);
 
 test('source round-trips (same records after serialize + parse)', () => {
 	for (const f of fs.readdirSync(FIX)) {
@@ -29,7 +37,7 @@ test('arc sweep sign: negative = clockwise (rounded top-right corner bulges outw
 	assert.ok(mid.x > 5 && mid.y > -5, `mid ${JSON.stringify(mid)} should bulge up-right`);
 });
 
-test('R primitive transforms like EasyEDA (anchor moves, rotation adds)', () => {
+test('r primitive transforms like EasyEDA (anchor moves, rotation adds)', () => {
 	// observed in the user's files: Controller -> "RGB Shades" copy rotated 180°
 	const T = new Xform(180, { x: 0, y: 0 }, { x: 6317.9491, y: -252.5867 });
 	const out = transformFlatPath(['R', 4113.248, -3496.9803, 60.3543, 104.8573, 0, 0], T);
@@ -42,7 +50,7 @@ test('flatten closed L path', () => {
 	assert.equal(pcs[0].pts.length, 5);
 });
 
-test('boards load with outlines', () => {
+rgbTest('boards load with outlines', () => {
 	const ctrl = loadBoard('c', 'ctrl', read('RGB_Shades_Controller.epcb2'));
 	assert.equal(ctrl.region.length, 1);
 	assert.equal(ctrl.componentCount, 34);
@@ -61,7 +69,7 @@ function buildRgb() {
 	return { layout, boards, geo, res: buildPanelSource(geo, layout, { now: 1 }) };
 }
 
-test('RGB shades panel: no errors, every piece held', () => {
+rgbTest('rGB shades panel: no errors, every piece held', () => {
 	const { geo } = buildRgb();
 	const errors = geo.issues.filter(i => i.level === 'error');
 	assert.deepEqual(errors, []);
@@ -70,7 +78,7 @@ test('RGB shades panel: no errors, every piece held', () => {
 	assert.equal(geo.fiducials.filter(f => f.layer === 1).length, 4);
 });
 
-test('built source is internally consistent', () => {
+rgbTest('built source is internally consistent', () => {
 	const { res, boards } = buildRgb();
 	const docs = parseSource(res.source);
 	const pcb = findPcbDoc(docs)!;
@@ -91,8 +99,9 @@ test('built source is internally consistent', () => {
 			assert.ok(compIds.has(r.b.parentId), `ATTR ${r.h.id} parent ${r.b.parentId}`);
 		if (r.h.type === 'PAD_NET')
 			assert.ok(compIds.has(JSON.parse(r.h.id as string)[1]), `PAD_NET ${r.h.id}`);
-		if (r.h.type === 'COMPONENT')
+		if (r.h.type === 'COMPONENT') {
 			for (const k of Object.keys(r.b.pinSwapInfo ?? {})) assert.ok(k.startsWith(r.h.id as string));
+		}
 	}
 	// every net used by a primitive is declared
 	const declared = new Set(recs.filter(r => r.h.type === 'NET').map(r => JSON.parse(r.h.id as string)[1]));
@@ -109,7 +118,7 @@ test('built source is internally consistent', () => {
 	assert.ok(outline.length > 5 && outline.every(r => r.h.type === 'POLY'));
 });
 
-test('grid of one board + V-cut validation', () => {
+rgbTest('grid of one board + V-cut validation', () => {
 	const b = loadBoard('ctrl', 'ctrl', read('RGB_Shades_Controller.epcb2'));
 	const L = emptyLayout('grid');
 	L.instances = [0, 1].map(k => ({ uid: `g${k}`, boardId: 'ctrl', x: 0, y: k * 36, rot: 0 }));
@@ -124,7 +133,7 @@ test('grid of one board + V-cut validation', () => {
 	assert.equal(geo3.issues.filter(i => /cuts through/.test(i.msg)).length, 2);
 });
 
-test('overlap is an error', () => {
+rgbTest('overlap is an error', () => {
 	const b = loadBoard('ctrl', 'ctrl', read('RGB_Shades_Controller.epcb2'));
 	const L = emptyLayout();
 	L.instances = [{ uid: 'a', boardId: 'ctrl', x: 0, y: 0, rot: 0 }, { uid: 'b', boardId: 'ctrl', x: 10, y: 5, rot: 0 }];
@@ -152,7 +161,7 @@ test('rectangular 3×4 grid with gap 0: suggested V-cuts, valid panel', async ()
 	assert.equal(nets.filter(x => x.startsWith('SIG_P')).length, 12);
 });
 
-test('auto-pack keeps boards apart and compact', async () => {
+rgbTest('auto-pack keeps boards apart and compact', async () => {
 	const { addInstance, autoPack } = await import('../src/core/ops');
 	const r = loadBoard('r', 'rect', read('rect30x20.epcb2'));
 	const c = loadBoard('c', 'ctrl', read('RGB_Shades_Controller.epcb2'));
@@ -168,7 +177,7 @@ test('auto-pack keeps boards apart and compact', async () => {
 	assert.ok(w * h < 160 * 110, `panel ${w.toFixed(0)}×${h.toFixed(0)} should be compact`);
 });
 
-test('solid panel: only a channel is routed around boards, tabs are short', () => {
+rgbTest('solid panel: only a channel is routed around boards, tabs are short', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades_solid.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
 	const boards = new Map();
@@ -194,7 +203,7 @@ test('solid panel: only a channel is routed around boards, tabs are short', () =
 	assert.ok(res.stats.components === 112);
 });
 
-test('tab editing: delete / move / add, tabs follow their board, reset', async () => {
+rgbTest('tab editing: delete / move / add, tabs follow their board, reset', async () => {
 	const { addTabAt, deleteTab, moveTab, resetTabs } = await import('../src/core/ops');
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
@@ -248,7 +257,7 @@ test('tab editing: delete / move / add, tabs follow their board, reset', async (
 	assert.equal(g5.tabs.length, g0.tabs.length);
 });
 
-test('mill radius: fillets only at tab corners (KiKit millradius)', () => {
+rgbTest('mill radius: fillets only at tab corners (KiKit millradius)', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const boards = new Map();
 	for (const [id, f] of Object.entries(raw.boardFiles as Record<string, string>)) boards.set(id, loadBoard(id, id, fs.readFileSync(path.resolve(import.meta.dirname, 'layouts', f), 'utf8')));
@@ -271,7 +280,7 @@ test('mill radius: fillets only at tab corners (KiKit millradius)', () => {
 	assert.deepEqual(g1.issues.filter(i => i.level === 'error'), []);
 });
 
-test('frame cuts (KiKit framing cuts): mousebites across rails or V-cuts', () => {
+rgbTest('frame cuts (KiKit framing cuts): mousebites across rails or V-cuts', () => {
 	for (const [file, type] of [['rgb_framecuts_mb.json', 'mousebites'], ['rgb_framecuts_v.json', 'vcut']] as const) {
 		const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts', file), 'utf8'));
 		const layout = normalizeLayout(raw);
@@ -299,7 +308,7 @@ test('frame cuts (KiKit framing cuts): mousebites across rails or V-cuts', () =>
 	}
 });
 
-test('perpendicular tabs meet curved edges at 90° and stay off copper', () => {
+rgbTest('perpendicular tabs meet curved edges at 90° and stay off copper', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_perp.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
 	const boards = new Map();
@@ -313,7 +322,7 @@ test('perpendicular tabs meet curved edges at 90° and stay off copper', () => {
 	assert.deepEqual(found.filter(i => i.level === 'error'), []);
 });
 
-test('holes are written as non-plated multi-layer pads (EasyEDA stamp-hole format)', () => {
+rgbTest('holes are written as non-plated multi-layer pads (EasyEDA stamp-hole format)', () => {
 	const { res, geo } = buildRgb();
 	const recs = liveRecs(findPcbDoc(parseSource(res.source))!);
 	const npth = recs.filter(r => r.h.type === 'PAD' && r.b.plated === false);
@@ -326,7 +335,7 @@ test('holes are written as non-plated multi-layer pads (EasyEDA stamp-hole forma
 	assert.equal(recs.filter(r => r.h.type === 'FILL' && r.b.layerId === 12 && !String(r.h.id).match(/^[0-9a-f]{16}$/)).length, 0);
 });
 
-test('tab properties: per-tab mousebites, custom angle, duplicate', async () => {
+rgbTest('tab properties: per-tab mousebites, custom angle, duplicate', async () => {
 	const { duplicateTab, ensureManual, setTabAngle } = await import('../src/core/ops');
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
@@ -364,7 +373,7 @@ test('tab properties: per-tab mousebites, custom angle, duplicate', async () => 
 	assert.ok(g4.tabs.some(t => t.manualUid === d[0].uid) || (layout.manualTabs.pop(), layout.manualTabs.push(d[1]), computePanel(layout, boards).tabs.some(t => t.manualUid === d[1].uid)));
 });
 
-test('rail cuts: evenly spaced + manual, clear of tooling holes / fiducials', () => {
+rgbTest('rail cuts: evenly spaced + manual, clear of tooling holes / fiducials', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
 	layout.config.frame.type = 'tb';
@@ -399,7 +408,7 @@ test('rail cuts: evenly spaced + manual, clear of tooling holes / fiducials', ()
 	assert.ok(g2.vcuts.length >= 5);
 });
 
-test('rail cuts on a solid panel run through the scrap up to the channels', () => {
+rgbTest('rail cuts on a solid panel run through the scrap up to the channels', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades_solid.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
 	const boards = new Map();
@@ -426,7 +435,7 @@ test('rail cuts on a solid panel run through the scrap up to the channels', () =
 	assert.equal(geo.substrate.length, 1, 'still one panel (perforations only)');
 });
 
-test('split a multi-piece board, move a piece, build, merge back', async () => {
+rgbTest('split a multi-piece board, move a piece, build, merge back', async () => {
 	const { splitInstance, mergePieces } = await import('../src/core/ops');
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
@@ -493,7 +502,7 @@ function mpBBoxLocal(mp: Array<Array<Array<[number, number]>>>): Array<number> {
 	return [a, b, c, d];
 }
 
-test('rail cuts can be moved / deleted (auto ones become individual cuts)', () => {
+rgbTest('rail cuts can be moved / deleted (auto ones become individual cuts)', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const layout = normalizeLayout(raw);
 	layout.config.frame.type = 'full';
@@ -539,7 +548,7 @@ test('import repairs duplicated piece sets and duplicate uids', () => {
 	assert.deepEqual(g, ['g', 'g', 'g~1', 'g~1', undefined, 'g']);
 });
 
-test('moving a tab of a split piece is not blocked by the neighbour piece\'s auto tab', () => {
+rgbTest('moving a tab of a split piece is not blocked by the neighbour piece\'s auto tab', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const boards = new Map();
 	for (const [id, f] of Object.entries(raw.boardFiles as Record<string, string>)) boards.set(id, loadBoard(id, id, fs.readFileSync(path.resolve(import.meta.dirname, 'layouts', f), 'utf8')));
@@ -556,7 +565,7 @@ test('moving a tab of a split piece is not blocked by the neighbour piece\'s aut
 	assert.ok(ok >= g.tabs.length - 1, `${ok}/${g.tabs.length} tabs could be nudged by 0.5 mm`);
 });
 
-test('fiducials: auto adds bottom ones when boards have bottom parts', () => {
+rgbTest('fiducials: auto adds bottom ones when boards have bottom parts', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const boards = new Map();
 	for (const [id, f] of Object.entries(raw.boardFiles as Record<string, string>)) boards.set(id, loadBoard(id, id, fs.readFileSync(path.resolve(import.meta.dirname, 'layouts', f), 'utf8')));
@@ -583,6 +592,8 @@ test('drilled holes keep >= 0.3 mm hole-to-hole (fab DRC)', () => {
 	const dir = path.join(import.meta.dirname, 'layouts');
 	for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json'))) {
 		const raw = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+		if (Object.values(raw.boardFiles as Record<string, string>).some(bf => !fs.existsSync(path.resolve(dir, bf))))
+			continue;
 		const boards = new Map();
 		for (const [id, bf] of Object.entries(raw.boardFiles as Record<string, string>)) boards.set(id, loadBoard(id, id, fs.readFileSync(path.resolve(dir, bf), 'utf8')));
 		const lay = normalizeLayout(raw);
@@ -597,7 +608,7 @@ test('drilled holes keep >= 0.3 mm hole-to-hole (fab DRC)', () => {
 	}
 });
 
-test('rail cut holes keep >= 0.3 mm to every outline', () => {
+rgbTest('rail cut holes keep >= 0.3 mm to every outline', () => {
 	const dir = path.join(import.meta.dirname, 'layouts');
 	for (const f of ['rgb_shades.json', 'rgb_shades_solid.json', 'rgb_framecuts_mb.json']) {
 		const raw = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -612,7 +623,7 @@ test('rail cut holes keep >= 0.3 mm to every outline', () => {
 	}
 });
 
-test('copper pours are clipped to their own board (no copper in tabs / rails)', () => {
+rgbTest('copper pours are clipped to their own board (no copper in tabs / rails)', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const boards = new Map();
 	for (const [id, f] of Object.entries(raw.boardFiles as Record<string, string>)) boards.set(id, loadBoard(id, id, fs.readFileSync(path.resolve(import.meta.dirname, 'layouts', f), 'utf8')));
@@ -639,7 +650,7 @@ test('copper pours are clipped to their own board (no copper in tabs / rails)', 
 	}
 });
 
-test('minimum panel size grows the rails (JLCPCB 70 x 70)', () => {
+rgbTest('minimum panel size grows the rails (JLCPCB 70 x 70)', () => {
 	const raw = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'layouts/rgb_shades.json'), 'utf8'));
 	const boards = new Map();
 	for (const [id, f] of Object.entries(raw.boardFiles as Record<string, string>)) boards.set(id, loadBoard(id, id, fs.readFileSync(path.resolve(import.meta.dirname, 'layouts', f), 'utf8')));
@@ -660,7 +671,11 @@ test('minimum panel size grows the rails (JLCPCB 70 x 70)', () => {
 	const rail = g.frame.map((poly: any) => mpBBoxLocal([poly]));
 	assert.ok(rail.every((b: any) => (b[3] - b[1]) / mm(1) > 5.01), JSON.stringify(rail));
 	assert.equal(g.issues.filter(i => i.level === 'error').length, g0.issues.filter(i => i.level === 'error').length, 'growing adds no errors');
-	assert.ok(g.fiducials.every(f => g.frame.some((poly: any) => { const b = mpBBoxLocal([poly]); return f.x > b[0] && f.x < b[2] && f.y > b[1] && f.y < b[3]; })), 'fiducials on the rails');
+	const onRail = (f: { x: number; y: number }) => g.frame.some((poly: any) => {
+		const b = mpBBoxLocal([poly]);
+		return f.x > b[0] && f.x < b[2] && f.y > b[1] && f.y < b[3];
+	});
+	assert.ok(g.fiducials.every(onRail), 'fiducials on the rails');
 	lay.config.frame.type = 'full';
 	const gf = computePanel(lay, boards);
 	assert.ok(size(gf)[0] >= 70 - 1e-6 && size(gf)[1] >= 70 - 1e-6);
