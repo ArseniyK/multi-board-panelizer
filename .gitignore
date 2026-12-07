@@ -12,3 +12,7 @@ debug.log
 /iframe/
 /out/
 .DS_Store
+
+# private real-design test fixtures (tests skip without them)
+/test/fixtures/RGB_Shades_*.epcb2
+/test/fixtures/PCB1.epcb2
