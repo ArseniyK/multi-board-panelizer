@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 — 2026-12-08
+
+- Tooling holes now follow JLCPCB's SMT spec: 1.152 mm non-plated holes with 0.148 mm solder
+  mask expansion (new *Hole mask expansion* setting). JLCPCB did not accept the 2 mm holes as
+  SMT tooling holes. Layouts saved with the old 2 mm default switch to 1.152 mm when opened.
+- Warning when the tooling hole size is not one JLCPCB's SMT line recognises.
+
 ## 0.1.4 — 2026-12-07
 
 - Build safety: the panel is written only when its PCB is the active document in EasyEDA; if

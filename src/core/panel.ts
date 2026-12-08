@@ -23,7 +23,7 @@ export interface PlacedBoard {
 	tag: string;
 }
 
-export interface Hole { x: number; y: number; d: number; kind: 'mousebite' | 'tooling'; /** prolonged past the tab (optional, dropped near copper) */ extra?: boolean; /** holes of one row keep their designed pitch */ row?: number; /** rail / frame cut hole (kept clear of the outline) */ rail?: boolean }
+export interface Hole { x: number; y: number; d: number; kind: 'mousebite' | 'tooling'; /** solder mask expansion (internal units; default when absent) */ mask?: number; /** prolonged past the tab (optional, dropped near copper) */ extra?: boolean; /** holes of one row keep their designed pitch */ row?: number; /** rail / frame cut hole (kept clear of the outline) */ rail?: boolean }
 let rowSeq = 0;
 export interface Fiducial { x: number; y: number; d: number; opening: number; layer: 1 | 2 }
 
@@ -847,11 +847,13 @@ export function computePanel(layout: PanelLayout, boards: Map<string, Board>, bo
 			for (const r of rails) {
 				for (const s of [true, false]) {
 					const q = railPt(r, s, endOff, mm(cfg.tooling.edgeOffset));
-					geo.holes.push({ ...q, d, kind: 'tooling' });
+					geo.holes.push({ ...q, d, kind: 'tooling', mask: mm(Math.max(0, cfg.tooling.maskExpansion ?? 0)) });
 				}
 			}
 			if (mm(cfg.tooling.edgeOffset + cfg.tooling.diameter / 2) > Math.min(...rails.map(r => r.width)))
 				issues.push({ level: 'warning', msg: 'Tooling holes do not fit inside the rail width' });
+			if (cfg.fab.name === 'JLCPCB' && Math.abs(cfg.tooling.diameter - 1.152) > 0.001)
+				issues.push({ level: 'warning', msg: `JLCPCB's SMT line recognises only 1.152 mm non-plated tooling holes; ${cfg.tooling.diameter} mm holes will be ignored and JLCPCB adds its own` });
 		}
 	}
 	if (cfg.fiducials.enabled) {

@@ -27,7 +27,8 @@ a visual editor.
 - **Boards with several outlines** (for example glasses arms): split them into pieces and place
   each piece on its own.
 - **Fiducials and tooling holes**: 4 fiducials in an asymmetric pattern, also on the bottom when
-  your boards have parts there; 2 mm tooling holes.
+  your boards have parts there; tooling holes to JLCPCB's SMT spec (1.152 mm, non-plated,
+  0.148 mm mask expansion).
 - **JLCPCB rules**: 70 × 70 mm minimum panel size, 0.3 mm hole-to-hole and hole-to-outline gaps,
   board spacing, V-cut panel limits. Live checks in the Issues tab.
 - **Native result**: the panel is an ordinary EasyEDA PCB with all parts, tracks, pours and
@@ -141,7 +142,7 @@ silkscreen go with the piece they sit on. **Merge pieces back** returns them to 
 | Frame | solid panel, cut width (2 mm), frame type (rails top + bottom), rail width (5 mm), gap to frame, corner radius (1 mm), **min panel width / height (70 × 70 mm)**, corner cuts, rail cut spacing, rail cut type |
 | Tabs | auto tabs, direction, width (5 mm), spacing (40 mm), min / max per side, max length (12 mm), avoid copper, mill radius (1 mm) |
 | Mousebites | on, drill (0.6 mm), pitch (0.95 mm), offset into the board (0.25 mm), prolong (0.5 mm) |
-| Tooling holes | 2 mm, 2.5 mm from the edge, 5 mm from the ends |
+| Tooling holes | 1.152 mm non-plated, 0.148 mm mask expansion (what JLCPCB's SMT line recognises), 2.5 mm from the edge, 5 mm from the ends |
 | Fiducials | 1 mm pad, 2 mm opening, 3.85 mm from the edge, 4 per side, sides: auto / top / top + bottom |
 | Label | rail text (defaults to the PCB name) |
 | Output | V-cut layer, copper clearance for tabs and V-cuts, net and designator renaming |

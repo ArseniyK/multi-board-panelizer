@@ -90,7 +90,10 @@ export interface PanelConfig {
 	};
 	tooling: {
 		enabled: boolean;
+		/** Hole diameter (mm). JLCPCB's SMT line looks for 1.152 mm non-plated holes. */
 		diameter: number;
+		/** Solder mask expansion around the hole (mm); JLCPCB asks for 0.148. */
+		maskExpansion: number;
 		edgeOffset: number;
 		endOffset: number;
 	};
@@ -220,7 +223,7 @@ export function defaultConfig(name = 'Panel'): PanelConfig {
 		tabs: { auto: true, width: 5, spacing: 40, minPerSide: 1, maxPerSide: 6, maxLength: 12, overlap: 0.5, cornerClearance: 2, maxEdgeSlope: 0.35, avoidCopper: true, direction: 'axis' },
 		mousebites: { enabled: true, drill: 0.6, pitch: 0.95, offset: 0.25, prolong: 0.5 },
 		fiducials: { enabled: true, diameter: 1, opening: 2, edgeOffset: 3.85, endOffset: 10, sides: 'auto', count: 4, asymOffset: 5 },
-		tooling: { enabled: true, diameter: 2, edgeOffset: 2.5, endOffset: 5 },
+		tooling: { enabled: true, diameter: 1.152, maskExpansion: 0.148, edgeOffset: 2.5, endOffset: 5 },
 		label: { enabled: true, text: '' },
 		vcut: { layer: 13, copperClearance: 0.4 },
 		tabCopperClearance: 0.3,
@@ -298,6 +301,10 @@ function fixConfig(c: PanelConfig, raw: any): PanelConfig {
 		f.count = 4;
 	if (!['auto', 'top', 'both'].includes(f.sides))
 		f.sides = 'auto';
+	// layouts from before 0.1.5 used 2 mm tooling holes, which JLCPCB's SMT check does not
+	// recognise; move the old default to JLCPCB's 1.152 mm SMT tooling hole
+	if (raw?.tooling && raw.tooling.maskExpansion === undefined && raw.tooling.diameter === 2)
+		c.tooling.diameter = 1.152;
 	delete f.bothSides;
 	return c;
 }

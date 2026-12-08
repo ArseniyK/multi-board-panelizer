@@ -3,7 +3,7 @@
 	"uuid": "a5db931d64b44147872728df5f444c7b",
 	"displayName": "Panelizer – multi-board panels",
 	"description": "Panelize several different boards into one PCB: drag & drop or auto-pack, tabs with mousebites, V-cuts, rails or frame, fiducials and tooling holes, JLCPCB rules, then build a native, editable panel PCB.",
-	"version": "0.1.4",
+	"version": "0.1.5",
 	"publisher": "arseniy",
 	"engines": {
 		"eda": "^3.2.0"

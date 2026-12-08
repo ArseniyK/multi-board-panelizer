@@ -717,3 +717,13 @@ test('missing board gives a readable issue with its name, once per board', () =>
 	assert.match(msgs[0], /^Board "Controller" could not be loaded \(PCB not found in project\), so 2 copies are left out/);
 	assert.match(msgs[1], /^A board of the layout \(id 01234567…\) is not in this project, so 1 copy is left out/);
 });
+
+test('tooling holes default to JLCPCB SMT spec and old 2 mm layouts migrate', () => {
+	const def = normalizeLayout({});
+	assert.equal(def.config.tooling.diameter, 1.152);
+	assert.equal(def.config.tooling.maskExpansion, 0.148);
+	const old = normalizeLayout({ config: { tooling: { enabled: true, diameter: 2, edgeOffset: 2.5, endOffset: 5 } } });
+	assert.equal(old.config.tooling.diameter, 1.152);
+	const custom = normalizeLayout({ config: { tooling: { diameter: 2, maskExpansion: 0.1 } } });
+	assert.equal(custom.config.tooling.diameter, 2, 'an explicit choice is kept');
+});

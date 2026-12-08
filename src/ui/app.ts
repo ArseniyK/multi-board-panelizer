@@ -451,7 +451,8 @@ const PANEL_FIELDS: Array<[string, Array<Field>]> = [
 	]],
 	['Rail features', [
 		{ k: 'tooling.enabled', label: 'Tooling holes', type: 'bool' },
-		{ k: 'tooling.diameter', label: 'Hole Ø', type: 'num', step: 0.1, min: 0.5, unit: 'mm' },
+		{ k: 'tooling.diameter', label: 'Hole Ø', type: 'num', step: 0.001, min: 0.5, unit: 'mm' },
+		{ k: 'tooling.maskExpansion', label: 'Hole mask expansion', type: 'num', step: 0.001, min: 0, unit: 'mm' },
 		{ k: 'fiducials.enabled', label: 'Fiducials', type: 'bool' },
 		{ k: 'fiducials.diameter', label: 'Fiducial Ø', type: 'num', step: 0.1, min: 0.5, unit: 'mm' },
 		{ k: 'fiducials.opening', label: 'Mask opening Ø', type: 'num', step: 0.1, min: 0.5, unit: 'mm' },

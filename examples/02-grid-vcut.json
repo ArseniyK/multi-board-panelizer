@@ -47,7 +47,8 @@
 		},
 		"tooling": {
 			"enabled": true,
-			"diameter": 2,
+			"diameter": 1.152,
+			"maskExpansion": 0.148,
 			"edgeOffset": 2.5,
 			"endOffset": 5
 		},
