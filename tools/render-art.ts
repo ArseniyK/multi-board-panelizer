@@ -3,9 +3,10 @@
  * flat style: boards, tabs, mousebites, rails, plus top-side tracks, pads and
  * silkscreen from the boards.
  *
- *   npx tsx tools/render-art.ts layout.panel.json boardsDir out.svg [--outline]
+ *   npx tsx tools/render-art.ts layout.panel.json boardsDir out.svg [--outline] [--light]
  *
- * --outline draws only the board shapes (no tracks, pads or silkscreen).
+ * --outline draws only the board shapes (no tracks, pads or silkscreen);
+ * --light uses a light background.
  *
  * Boards are found in boardsDir by the names in the layout's boardNames.
  */
@@ -20,10 +21,12 @@ import { arcPoints, flattenFlatPath, toMm, Xform } from '../src/core/geom';
 import { computePanel } from '../src/core/panel';
 import { liveRecs } from '../src/core/source';
 
-const C = { bg: '#171b22', rail: '#26704a', board: '#2e8b57', trace: '#3fa36a', pad: '#e2b34f', silk: '#eef2ee', hole: '#171b22', fidRing: '#5b6270', fid: '#f2c94c' };
+const DARK = { bg: '#171b22', rail: '#26704a', board: '#2e8b57', trace: '#3fa36a', pad: '#e2b34f', silk: '#eef2ee', hole: '#171b22', fidRing: '#5b6270', fid: '#f2c94c' };
+const LIGHT = { ...DARK, bg: '#f4f7f5', rail: '#2f7d50', board: '#3d9b66', trace: '#57b07c', hole: '#f4f7f5', fidRing: '#c4ccd3', fid: '#d9a32f' };
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const outlineOnly = process.argv.includes('--outline');
+const C = process.argv.includes('--light') ? LIGHT : DARK;
 const [layoutFile, boardsDir, outFile] = args;
 const raw = JSON.parse(fs.readFileSync(layoutFile, 'utf8'));
 const layout = normalizeLayout(raw);

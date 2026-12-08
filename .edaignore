@@ -25,3 +25,6 @@ debug.log
 /examples/*.svg
 /iframe/index.html.map
 /.edaignore
+
+# banner is only used by the README
+images/banner.jpg

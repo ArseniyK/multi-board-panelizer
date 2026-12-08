@@ -28,8 +28,7 @@
 		"KiKit"
 	],
 	"images": {
-		"logo": "./images/logo.png",
-		"banner": "./images/banner.jpg"
+		"logo": "./images/logo.png"
 	},
 	"homepage": "https://github.com/ArseniyK/multi-board-panelizer",
 	"bugs": "https://github.com/ArseniyK/multi-board-panelizer/issues",

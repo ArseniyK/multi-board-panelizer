@@ -6,6 +6,7 @@
   mask expansion (new *Hole mask expansion* setting). JLCPCB did not accept the 2 mm holes as
   SMT tooling holes. Layouts saved with the old 2 mm default switch to 1.152 mm when opened.
 - Warning when the tooling hole size is not one JLCPCB's SMT line recognises.
+- No marketplace banner (the marketplace's default cover is used); the banner stays in the README.
 
 ## 0.1.4 — 2026-12-07
 
@@ -21,7 +22,7 @@
 - The layout is saved right after each edit and when the window is closed.
 - Missing boards are named in the Issues tab; importing a layout with boards that are not in the
   project warns about them by name.
-- Repository, homepage and issue links; new banner.
+- Repository, homepage and issue links.
 
 ## 0.1.3 — 2026-12-07
 
